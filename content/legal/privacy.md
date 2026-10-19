@@ -13,9 +13,8 @@ We built the products so that your data stays with you. This website follows the
 trackers on this site. Our web server keeps standard access logs (IP address, requested
 page, time, browser string) for 30 days for security and capacity planning.
 
-**Fonts.** Unless the operator of this site has self-hosted them, pages load typefaces from
-Google Fonts, which means your browser requests files from Google's servers. Google's
-privacy policy applies to that request.
+**Fonts.** Typefaces are served from this site. Your browser makes no request to a font
+provider or any other third party while you read the pages.
 
 ## What we collect when you start a demo
 

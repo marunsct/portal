@@ -1,7 +1,8 @@
 import type { Page, PageContext } from "@/src/server/page";
 import { NotFound } from "@/src/server/page";
 import Link from "@/src/ui/Link";
-import { capacity, verifyToken } from "@/src/lib/demo";
+import { capacity, liveSession } from "@/src/lib/demo";
+import { productHealth } from "@/src/lib/health";
 import { productById, type ProductId } from "@/src/lib/products";
 import { demo, demoUrl } from "@/site.config";
 import { SessionTimer } from "@/src/ui/SessionTimer";
@@ -19,15 +20,16 @@ export const demoLaunchPage: Page = {
   return p ? { title: `${p.name} demo`, description: `Start a ${demo.sessionMinutes}-minute hosted session of ${p.name}.` } : {};
   },
   cache: false,
-  render: (ctx: PageContext) => {
+  render: async (ctx: PageContext) => {
   const { slug } = ctx.params;
   const sp = ctx.search;
   const p = productById[slug as ProductId];
   if (!p) throw new NotFound();
 
-  const session = verifyToken(ctx.cookies[demo.cookieName]);
+  const session = liveSession(ctx.cookies[demo.cookieName]);
   const active = session && session.product === p.id ? session : null;
   const cap = capacity(p.id);
+  const offline = (await productHealth(p.id)) === "down";
   const target = demoUrl(p.demoHostKey);
 
   const credentials =
@@ -56,6 +58,14 @@ export const demoLaunchPage: Page = {
         </div>
       </section>
 
+      {offline && !active && (
+        <div className="container">
+          <p className="notice notice--amber">
+            {p.name} is offline on our side right now, so a session would not get you anywhere. Try again in a few minutes, or{" "}
+            <Link href="/support?topic=demo">tell us</Link> if it stays down.
+          </p>
+        </div>
+      )}
       {sp.reason === "expired" && !active && (
         <div className="container">
           <p className="notice notice--amber">Your previous session ended. Start a new one below.</p>
@@ -74,7 +84,7 @@ export const demoLaunchPage: Page = {
 
       <section className="section">
         <div className="container split">
-          <aside className="stack" style={{ ["--stack-gap" as string]: "1.4rem" }}>
+          <aside className={`stack ${styles.aside}`} style={{ ["--stack-gap" as string]: "1.4rem" }}>
             {active ? (
               <div className={`panel ${styles.sessionPanel}`}>
                 <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp }} />
@@ -129,7 +139,7 @@ export const demoLaunchPage: Page = {
                       </label>
                     </>
                   )}
-                  <button type="submit" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }} disabled={cap.available === 0}>
+                  <button type="submit" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }} disabled={cap.available === 0 || offline}>
                     Start a {demo.sessionMinutes}-minute session
                   </button>
                   <p className="small muted">

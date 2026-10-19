@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: A production install of Matura on Docker Compose: requirements, secrets, reverse proxy, TLS, persistence, upgrades and removal.
+description: "A production install of Matura on Docker Compose: requirements, secrets, reverse proxy, TLS, persistence, upgrades and removal."
 section: Matura
 order: 3
 updated: 2026-10-19

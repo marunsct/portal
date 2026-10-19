@@ -1,6 +1,6 @@
 ---
 title: The product cannot reach my model server
-description: The usual causes: localhost inside a container, a firewall, or a missing /v1.
+description: "The usual causes: localhost inside a container, a firewall, or a missing /v1."
 section: Models
 order: 10
 updated: 2026-10-19

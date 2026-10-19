@@ -1,4 +1,4 @@
-import { productForHost, readCookie, verifyToken } from "@/src/lib/demo";
+import { productForHost, readCookie, liveSession } from "@/src/lib/demo";
 import { company, demo } from "@/site.config";
 
 /**
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   }
 
   const token = readCookie(req.headers.get("cookie"));
-  const session = verifyToken(token);
+  const session = liveSession(token);
 
   // The identity provider for Matura is reachable while a Matura session is live.
   const required = product === "id" ? "matura" : product;

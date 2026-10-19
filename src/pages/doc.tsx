@@ -1,5 +1,5 @@
 import type { Page, PageContext } from "@/src/server/page";
-import { NotFound } from "@/src/server/page";
+import { NotFound, Redirect } from "@/src/server/page";
 import Link from "@/src/ui/Link";
 import { DocsShell, DocToc, PrevNext } from "@/src/ui/DocsShell";
 import { listDocs, loadDoc } from "@/src/lib/content";
@@ -13,6 +13,8 @@ export const docPage: Page = {
   render: (ctx: PageContext) => {
   const slug = ctx.params.rest.split("/").filter(Boolean);
   const doc = loadDoc("docs", slug);
+  // /docs/<product> has no page of its own; the overview is its landing page.
+  if (!doc && slug.length === 1 && loadDoc("docs", [slug[0], "overview"])) throw new Redirect(`/docs/${slug[0]}/overview`, 302);
   if (!doc) throw new NotFound();
   const crumbs = [{ href: "/docs", label: "Docs" }];
   if (slug.length > 1) crumbs.push({ href: `/docs/${slug[0]}`, label: doc.section ?? slug[0] });

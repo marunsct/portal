@@ -46,6 +46,18 @@
 	}
 }
 
+# Shown instead of a bare 502 when a product container is down or restarting.
+(demo_unavailable) {
+	handle_errors {
+		@upstream expression {http.error.status_code} in [502, 503, 504]
+		handle @upstream {
+			header Content-Type "text/html; charset=utf-8"
+			header Cache-Control "no-store"
+			respond `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo unavailable</title><style>body{font:16px/1.55 system-ui,sans-serif;background:#f4f5f1;color:#1c2321;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}main{max-width:34rem}h1{font-size:1.6rem;margin:0 0 .6rem}a{color:#1c5d4f;font-weight:600}</style></head><body><main><h1>This demo is not responding.</h1><p>The product is probably restarting. Your session is still valid; wait a minute and reload this page.</p><p><a href="//www.{$PUBLIC_DOMAIN}/demo">Back to the demos</a> &middot; <a href="//www.{$PUBLIC_DOMAIN}/support?topic=demo">Tell us if it stays down</a></p></main></body></html>` 503
+		}
+	}
+}
+
 (stream_friendly) {
 	# WebSockets (DevFlow) and server-sent events (AgentCanvas) must not be buffered.
 	flush_interval -1
@@ -77,6 +89,7 @@
 {$SITE_ADDRESS_PREFIX}devflow.{$DEMO_ZONE} {
 	import security_headers
 	import demo_gate
+	import demo_unavailable
 	request_body {
 		max_size 64MB
 	}
@@ -88,6 +101,7 @@
 {$SITE_ADDRESS_PREFIX}canvas.{$DEMO_ZONE} {
 	import security_headers
 	import demo_gate
+	import demo_unavailable
 	request_body {
 		max_size 32MB
 	}
@@ -99,6 +113,7 @@
 {$SITE_ADDRESS_PREFIX}matura.{$DEMO_ZONE} {
 	import security_headers
 	import demo_gate
+	import demo_unavailable
 	reverse_proxy {$MATURA_UPSTREAM} {
 		import stream_friendly
 	}
@@ -107,6 +122,7 @@
 {$SITE_ADDRESS_PREFIX}id.{$DEMO_ZONE} {
 	import security_headers
 	import demo_gate
+	import demo_unavailable
 	reverse_proxy {$KEYCLOAK_UPSTREAM} {
 		import stream_friendly
 	}

@@ -1,0 +1,204 @@
+// Regression suite: boots the built server on a free port with a throwaway data dir.
+// Run with `npm test` (builds first).
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+import matter from "gray-matter";
+
+const root = path.resolve(import.meta.dirname, "..");
+let proc;
+let base;
+let dataDir;
+
+const freePort = () =>
+  new Promise((resolve) => {
+    const s = net.createServer().listen(0, () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+
+const get = (p, init = {}) => fetch(base + p, { redirect: "manual", ...init });
+const post = (p, body, init = {}) => fetch(base + p, { method: "POST", redirect: "manual", body, ...init });
+const form = (o) => new URLSearchParams(o);
+const cookieOf = (res) => res.headers.getSetCookie().find((c) => c.startsWith("ownstack_demo="))?.split(";")[0];
+
+before(async () => {
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "portal-test-"));
+  proc = spawn("node", ["dist/server.js"], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      HOSTNAME: "127.0.0.1",
+      NODE_ENV: "production",
+      DATA_DIR: dataDir,
+      DEMO_SESSION_SECRET: "test-secret-".padEnd(40, "x"),
+      PUBLIC_DOMAIN: "localhost",
+      DEMO_ZONE: "demo.localhost",
+      DEMO_MAX_CONCURRENT: "2",
+      // Nothing listens here, so every product reads as offline.
+      DEVFLOW_UPSTREAM: "http://127.0.0.1:9",
+      AGENTCANVAS_UPSTREAM: "http://127.0.0.1:9",
+      MATURA_UPSTREAM: "http://127.0.0.1:9",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  await new Promise((resolve, reject) => {
+    proc.stdout.on("data", (d) => String(d).includes("listening") && resolve());
+    proc.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
+  });
+});
+
+after(() => {
+  proc?.kill();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+test("every markdown file has parseable front matter", () => {
+  const walk = (d) =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(path.join(root, "content")).filter((f) => f.endsWith(".md"))) {
+    assert.doesNotThrow(() => matter(fs.readFileSync(f, "utf8")), `bad front matter in ${path.relative(root, f)}`);
+  }
+});
+
+test("sitemap pages and every internal link resolve", async () => {
+  const seen = new Set();
+  const queue = ["/", "/sitemap.xml", "/robots.txt"];
+  const bad = [];
+  while (queue.length) {
+    const p = queue.shift();
+    if (seen.has(p)) continue;
+    seen.add(p);
+    const res = await get(p);
+    // /docs/<product> and /changelog/<product> are deliberate redirects
+    if (![200, 302].includes(res.status)) bad.push(`${res.status} ${p}`);
+    if ((res.headers.get("content-type") ?? "").includes("text/html")) {
+      const html = await res.text();
+      for (const m of html.matchAll(/href="(\/[^"#]*)/g)) queue.push(m[1].replace(/&amp;/g, "&"));
+    } else await res.arrayBuffer();
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(seen.size > 60, `expected a full crawl, got ${seen.size}`);
+});
+
+test("product docs and changelog entries redirect to real pages", async () => {
+  for (const p of ["/docs/devflow", "/docs/agentcanvas", "/docs/matura"]) {
+    const res = await get(p);
+    assert.equal(res.status, 302);
+    assert.equal((await get(res.headers.get("location"))).status, 200);
+  }
+  assert.equal((await get("/changelog/matura")).status, 302);
+  assert.equal((await get("/changelog/nope")).status, 404);
+  assert.equal((await get("/docs/devflow/nope")).status, 404);
+});
+
+test("security headers and self-hosted fonts", async () => {
+  const res = await get("/");
+  const csp = res.headers.get("content-security-policy") ?? "";
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  const html = await res.text();
+  assert.doesNotMatch(html, /googleapis|gstatic/);
+  const font = await get("/fonts/ibm-plex-sans.woff2");
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get("content-type"), "font/woff2");
+});
+
+test("path traversal and malformed URLs do not leak or crash", async () => {
+  for (const p of ["/%2e%2e/%2e%2e/etc/passwd", "/assets/..%2f..%2fpackage.json", "/..%2fpackage.json", "/%zz", "/fonts/%00", "/docs/..%2f..%2fREADME", "/help/..%2f..%2fREADME", "/legal/..%2f..%2fdocs%2fPLAN", "/docs/%2e%2e/%2e%2e/README"]) {
+    const res = await get(p);
+    assert.ok([400, 404].includes(res.status), `${p} -> ${res.status}`);
+    assert.doesNotMatch(await res.text(), /ownstack-portal|root:|<h1[^>]*>README/);
+  }
+});
+
+test("API rejects bad input without a 500", async () => {
+  assert.equal((await post("/api/demo/start", form({ product: "nope" }))).status, 400);
+  const badJson = await post("/api/demo/start", "{bad", { headers: { "content-type": "application/json" } });
+  assert.equal(badJson.status, 400);
+  const arr = await post("/api/demo/start", "[1]", { headers: { "content-type": "application/json" } });
+  assert.equal(arr.status, 400);
+  assert.equal((await post("/api/support", "not a form", { headers: { "content-type": "text/plain" } })).status, 400);
+  const fd = new FormData();
+  fd.set("name", "T");
+  fd.set("email", "bad");
+  fd.set("subject", "s");
+  fd.set("message", "m");
+  assert.equal((await post("/api/support", fd)).status, 400);
+  assert.equal((await get("/api/support")).status, 405);
+  const huge = await post("/api/support", "x".repeat(300 * 1024), { headers: { "content-type": "text/plain" } });
+  assert.equal(huge.status, 413);
+});
+
+test("support ticket is stored", async () => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ name: "Test", email: "t@example.com", subject: "Hello", message: "Body", topic: "bug" })) fd.set(k, v);
+  const res = await post("/api/support", fd);
+  assert.equal(res.status, 200);
+  const { ticket } = await res.json();
+  assert.match(ticket, /^OS-\d{8}-[A-Z0-9]{4}$/);
+  assert.match(fs.readFileSync(path.join(dataDir, "tickets.jsonl"), "utf8"), new RegExp(ticket));
+});
+
+test("demo session lifecycle and gateway verification", async () => {
+  const verify = (host, cookie) =>
+    get("/api/demo/verify", { headers: { "x-forwarded-host": host, "x-forwarded-uri": "/", accept: "text/html", ...(cookie ? { cookie } : {}) } });
+
+  // no cookie: redirected to the launch page
+  const anon = await verify("devflow.demo.localhost");
+  assert.equal(anon.status, 302);
+  assert.match(anon.headers.get("location"), /\/demo\/devflow\?reason=none$/);
+  assert.equal((await verify("unknown.demo.localhost")).status, 404);
+
+  // start
+  const start = await post("/api/demo/start", form({ product: "devflow" }));
+  assert.equal(start.status, 303);
+  const cookie = cookieOf(start);
+  assert.ok(cookie, "session cookie issued");
+  assert.equal((await verify("devflow.demo.localhost", cookie)).status, 200);
+  // a devflow session does not open AgentCanvas
+  assert.equal((await verify("canvas.demo.localhost", cookie)).status, 302);
+  // tampering is rejected
+  assert.equal((await verify("devflow.demo.localhost", cookie + "x")).status, 302);
+
+  // starting again reuses the seat
+  const again = await post("/api/demo/start", form({ product: "devflow" }), { headers: { cookie } });
+  assert.equal(again.status, 303);
+  assert.equal(cookieOf(again), undefined);
+  const status = await (await get("/api/demo/status")).json();
+  assert.equal(status.products.devflow.active, 1);
+
+  // ending invalidates the cookie even if the browser kept a copy
+  const end = await post("/api/demo/end", "", { headers: { cookie } });
+  assert.equal(end.status, 303);
+  assert.equal((await verify("devflow.demo.localhost", cookie)).status, 302);
+});
+
+test("capacity is enforced and switching products releases the old seat", async () => {
+  const a = await post("/api/demo/start", form({ product: "matura" }));
+  const b = await post("/api/demo/start", form({ product: "matura" }));
+  assert.match(a.headers.get("location"), /started=1/);
+  assert.match(b.headers.get("location"), /started=1/);
+  const full = await post("/api/demo/start", form({ product: "matura" }));
+  assert.match(full.headers.get("location"), /reason=full/);
+
+  const cookie = cookieOf(a);
+  const moved = await post("/api/demo/start", form({ product: "agentcanvas" }), { headers: { cookie } });
+  assert.match(moved.headers.get("location"), /started=1/);
+  const status = await (await get("/api/demo/status")).json();
+  assert.equal(status.products.matura.active, 1);
+});
+
+test("launch page warns when the product is offline", async () => {
+  const html = await (await get("/demo/devflow")).text();
+  assert.match(html, /offline on our side/);
+  assert.match(html, /<button[^>]*disabled/);
+});

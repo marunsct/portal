@@ -1,7 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { demo } from "@/site.config";
 import type { ProductId } from "./products";
-import { readJsonl, appendJsonl } from "./store";
+import fs from "node:fs";
+import path from "node:path";
+import { readJsonl, appendJsonl, dataDir } from "./store";
 
 /**
  * Demo sessions are signed, stateless cookies scoped to the parent domain so the
@@ -136,19 +138,42 @@ interface SessionRecord {
 
 const SESSIONS_FILE = "sessions.jsonl";
 
-export function activeSessions(product?: ProductId): SessionRecord[] {
-  const now = Math.floor(Date.now() / 1000);
+/** Parsed sessions log, re-read only when the file changes (the gateway asks on every request). */
+let logCache: { key: string; records: SessionRecord[]; ended: Set<string> } | null = null;
+
+function sessionLog() {
+  const file = path.join(dataDir(), SESSIONS_FILE);
+  let key = "none";
+  try {
+    const st = fs.statSync(file);
+    key = `${st.size}:${st.mtimeMs}`;
+  } catch {
+    /* no log yet */
+  }
+  if (logCache?.key === key) return logCache;
   const records = readJsonl<SessionRecord>(SESSIONS_FILE);
   const ended = new Set(records.filter((r) => r.ended).map((r) => r.id));
+  logCache = { key, records, ended };
+  return logCache;
+}
+
+export function activeSessions(product?: ProductId): SessionRecord[] {
+  const now = Math.floor(Date.now() / 1000);
+  const { records, ended } = sessionLog();
   const live = new Map<string, SessionRecord>();
   for (const r of records) {
-    if (r.ended) continue;
-    if (ended.has(r.id)) continue;
-    if (r.exp <= now) continue;
+    if (r.ended || ended.has(r.id) || r.exp <= now) continue;
     if (product && r.product !== product) continue;
     live.set(r.id, r);
   }
   return [...live.values()];
+}
+
+/** A cookie is only honoured while its session has not been ended by the visitor. */
+export function liveSession(token: string | undefined | null): DemoSession | null {
+  const session = verifyToken(token);
+  if (!session || sessionLog().ended.has(session.id)) return null;
+  return session;
 }
 
 export function recordSession(s: DemoSession) {

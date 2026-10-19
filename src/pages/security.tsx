@@ -49,7 +49,7 @@ export const securityPage: Page = {
         <div className="container rows">
           {facts.map((f) => (
             <div key={f.title} className="row">
-              <h3 style={{ fontSize: "1.2rem" }}>{f.title}</h3>
+              <h2 style={{ fontSize: "1.2rem" }}>{f.title}</h2>
               <p>{f.body}</p>
             </div>
           ))}
@@ -101,8 +101,8 @@ export const securityPage: Page = {
                 for the first year of commercial availability; the dates will be on this page.
               </li>
               <li>
-                This website sets one cookie, and only when you start a demo session. It loads fonts from Google Fonts
-                unless the operator self-hosts them. There are no analytics or advertising scripts.
+                This website sets one cookie, and only when you start a demo session. Fonts are served from this
+                site, so no third party sees your visit. There are no analytics or advertising scripts.
               </li>
             </ul>
           </div>

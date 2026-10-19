@@ -25,7 +25,7 @@ export function Nav({ pathname }: { pathname: string }) {
   return (
     <header className={styles.nav}>
       <div className={`container ${styles.inner}`}>
-        <Link href="/" aria-label="Home" className={styles.brand}>
+        <Link href="/" aria-label="Ownstack home" className={styles.brand}>
           <Logo />
         </Link>
         <nav id="primary-nav" aria-label="Primary" className={`${styles.links} ${open ? styles.open : ""}`}>

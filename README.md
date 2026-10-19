@@ -45,6 +45,8 @@ scripts/products.sh up           # clones the three repos and runs their compose
 scripts/products.sh status
 ```
 
+`npm test` builds and runs the regression suite (routes, links, content, security, demo lifecycle and gate). `node scripts/e2e-gate.mjs` drives a real Chrome through the demo gate (setup in the script header).
+
 To develop the portal itself without Docker: `npm install`, then `npm run build && npm start`
 (Node 22; `npm run dev` rebuilds on change). The stack is deliberately small: React rendered
 on the server, a handful of interactive islands bundled by esbuild, and a `node:http` server.

@@ -37,6 +37,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 const pageCache = new Map<string, { html: string; status: number }>();
@@ -52,6 +54,8 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return out;
 }
 
+class PayloadTooLarge extends Error {}
+
 function toWebRequest(req: http.IncomingMessage, url: URL): Request {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
@@ -60,6 +64,8 @@ function toWebRequest(req: http.IncomingMessage, url: URL): Request {
   }
   const method = req.method ?? "GET";
   const hasBody = method !== "GET" && method !== "HEAD";
+  const declared = Number(req.headers["content-length"] ?? 0);
+  if (hasBody && declared > MAX_BODY_BYTES) throw new PayloadTooLarge();
   return new Request(url, {
     method,
     headers,
@@ -81,6 +87,21 @@ async function sendWebResponse(res: http.ServerResponse, out: Response) {
   const buf = Buffer.from(await out.arrayBuffer());
   res.end(buf);
 }
+
+/** Resolve a URL path under a root, refusing anything that escapes it. */
+function safeJoin(root: string, urlPath: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  if (decoded.includes("\0")) return null;
+  const file = path.join(root, path.normalize(decoded));
+  return file === root || file.startsWith(root + path.sep) ? file : null;
+}
+
+const MAX_BODY_BYTES = 256 * 1024;
 
 function serveFile(res: http.ServerResponse, file: string, cacheSeconds: number): boolean {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
@@ -108,12 +129,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
   // Static assets
   if (pathname.startsWith("/assets/")) {
-    const file = path.join(ASSETS_DIR, path.normalize(pathname.slice("/assets/".length)));
-    if (file.startsWith(ASSETS_DIR) && serveFile(res, file, 31536000)) return;
+    const file = safeJoin(ASSETS_DIR, pathname.slice("/assets/".length));
+    if (file && serveFile(res, file, 31536000)) return;
   }
   if (pathname !== "/") {
-    const file = path.join(PUBLIC_DIR, path.normalize(pathname));
-    if (file.startsWith(PUBLIC_DIR) && serveFile(res, file, 3600)) return;
+    const file = safeJoin(PUBLIC_DIR, pathname);
+    if (file && serveFile(res, file, pathname.startsWith("/fonts/") ? 2592000 : 3600)) return;
   }
 
   for (const route of routes) {
@@ -131,6 +152,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         const out = await handler(toWebRequest(req, url));
         return await sendWebResponse(res, out);
       } catch (err) {
+        if (err instanceof PayloadTooLarge) {
+          res.statusCode = 413;
+          return res.end("payload too large");
+        }
         console.error(`api ${pathname}:`, err);
         res.statusCode = 500;
         return res.end("internal error");

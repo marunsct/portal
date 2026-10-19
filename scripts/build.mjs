@@ -15,6 +15,7 @@ const common = {
   sourcemap: true,
   logLevel: "info",
   loader: { ".module.css": "local-css", ".css": "css" },
+  external: ["/fonts/*"],
   tsconfig: path.join(root, "tsconfig.json"),
   define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV ?? "production") },
   jsx: "automatic",

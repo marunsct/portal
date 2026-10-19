@@ -14,7 +14,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many requests from this address. Please wait a few minutes." }, { status: 429 });
   }
 
-  const form = await req.formData();
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return Response.json({ error: "Could not read the request body." }, { status: 400 });
+  }
   const get = (k: string, max = 500) => String(form.get(k) ?? "").trim().slice(0, max);
 
   if (get("website")) return Response.json({ ticket: fakeTicket() }); // honeypot: pretend success

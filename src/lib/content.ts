@@ -115,6 +115,8 @@ function readMarkdownFile(file: string, slug: string[]): Doc {
 
 /** Load one doc under content/<area>/<...slug>.md */
 export function loadDoc(area: "docs" | "help" | "legal" | "changelog", slug: string[]): Doc | null {
+  // Slugs come from URLs: only plain file-name segments may reach the filesystem.
+  if (slug.some((s) => !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s) || s.includes(".."))) return null;
   const file = path.join(CONTENT_ROOT, area, ...slug) + ".md";
   if (!fs.existsSync(file)) {
     const index = path.join(CONTENT_ROOT, area, ...slug, "index.md");
@@ -135,7 +137,12 @@ export function listDocs(area: "docs" | "help" | "legal" | "changelog"): Doc[] {
       else if (entry.name.endsWith(".md")) {
         const base = entry.name.replace(/\.md$/, "");
         const slug = base === "index" ? prefix : [...prefix, base];
-        out.push(readMarkdownFile(path.join(dir, entry.name), slug));
+        try {
+          out.push(readMarkdownFile(path.join(dir, entry.name), slug));
+        } catch (err) {
+          // One malformed file must not take down every page that lists its siblings.
+          console.error(`content: skipping ${path.join(dir, entry.name)}:`, (err as Error).message);
+        }
       }
     }
   };

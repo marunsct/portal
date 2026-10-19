@@ -14,7 +14,7 @@ import { securityPage } from "@/src/pages/security";
 import { helpPage } from "@/src/pages/help";
 import { helpArticlePage } from "@/src/pages/help-article";
 import { supportPage } from "@/src/pages/support";
-import { changelogPage } from "@/src/pages/changelog";
+import { changelogPage, changelogEntryPage } from "@/src/pages/changelog";
 import { legalPage } from "@/src/pages/legal";
 import * as demoStart from "@/src/api/demo-start";
 import * as demoVerify from "@/src/api/demo-verify";
@@ -40,6 +40,7 @@ export const routes: Route[] = [
   page("/help/:slug", helpArticlePage),
   page("/support", supportPage),
   page("/changelog", changelogPage),
+  page("/changelog/:slug", changelogEntryPage),
   page("/legal/:slug", legalPage),
 
   api("/api/demo/start", { POST: demoStart.POST }),

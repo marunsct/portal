@@ -1,8 +1,12 @@
 .sessionPanel {
   display: grid;
   gap: 16px;
-  position: sticky;
-  top: 92px;
+}
+@media (min-width: 901px) {
+  .aside {
+    position: sticky;
+    top: 92px;
+  }
 }
 .creds {
   margin: 0;
