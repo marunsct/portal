@@ -75,8 +75,9 @@ backing up leads and tickets, and self-hosting the fonts, are in `docs/OPERATION
 - **Documentation:** Markdown under `content/docs/<product>/`. Front matter `title`,
   `description`, `section`, `order`. New files appear in the sidebar automatically.
 - **Help centre / legal / changelog:** Markdown under the matching `content/` folder.
-- **Screenshots:** drop `public/screens/<product>.png` and swap the `ProductSketch` for an
-  image in `src/pages/product.tsx` when you have real captures.
+- **Screenshots:** `E2E_DOMAIN=localhost node scripts/capture-screens.mjs` (stack and products running)
+  signs in to each demo and writes `public/screens/<product>.webp`; product pages show them in place of the
+  schematic sketch. Look at the images before committing: they show whatever the attached instance shows.
 
 ## How the demo gate works
 

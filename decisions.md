@@ -168,6 +168,15 @@ It understands AgentCanvas's pydantic settings, where a variable exists by field
 a plain text search misses. Run it before publishing content; wiring it into CI needs the product
 repositories checked out next to the portal, which I did not assume.
 
+### D-2026-10-28-16 Real product screenshots on the product pages
+The sketch component's own comment says real screenshots were the plan. `scripts/capture-screens.mjs`
+signs in to each demo through the gateway and saves `public/screens/<product>.webp` from read-only
+pages (DevFlow's start screen, AgentCanvas's home with its template gallery, Matura's organisation
+overview); product pages use them and fall back to the sketch when a file is missing. I looked at
+each image: no personal data, and the one line that named your local model server in AgentCanvas is
+hidden for the capture. **Needs your eye:** they show whatever your running instances show, so
+re-capture after those products change. Delete `public/screens/*` to go back to the sketches.
+
 ---
 
 ## 2026-10-19 to 2026-10-20 (first cycle)

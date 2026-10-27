@@ -203,6 +203,14 @@ p {
   background: var(--paper);
 }
 
+/* Anchors must land below the sticky header (and the product page's section strip). */
+[id] {
+  scroll-margin-top: 88px;
+}
+.section[id] {
+  scroll-margin-top: 120px;
+}
+
 .lede {
   font-size: clamp(1.15rem, 1.6vw, 1.35rem);
   line-height: 1.5;

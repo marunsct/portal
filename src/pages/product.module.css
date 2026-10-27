@@ -20,6 +20,14 @@
   white-space: nowrap;
   scrollbar-width: none;
 }
+@media (max-width: 900px) {
+  /* The strip scrolls sideways on a phone: fade its right edge so the cut-off reads as "more". */
+  .subnav > div {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    padding-right: 36px;
+  }
+}
 .subnav a {
   padding: 12px 0;
   font-size: 0.93rem;

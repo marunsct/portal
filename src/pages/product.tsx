@@ -1,7 +1,7 @@
 import type { Page, PageContext } from "@/src/server/page";
 import { NotFound } from "@/src/server/page";
 import Link from "@/src/ui/Link";
-import { ProductSketch } from "@/src/ui/ProductSketch";
+import { ProductShot } from "@/src/ui/ProductShot";
 import { productById, productIds, type ProductId } from "@/src/lib/products";
 import styles from "./product.module.css";
 
@@ -38,7 +38,7 @@ export const productPage: Page = {
               </Link>
             </div>
           </div>
-          <ProductSketch id={p.id} color={p.color} />
+          <ProductShot id={p.id} color={p.color} />
         </div>
       </section>
 

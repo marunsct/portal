@@ -285,3 +285,12 @@ test("start-up compaction drops finished sessions and keeps live ones", () => {
   assert.equal(lines.filter((l) => l.id === "old1").length, 0, "expired session and its marker are gone");
   assert.equal(lines.filter((l) => l.id === "live1").length, 2, "a live session keeps its record and ended marker");
 });
+
+test("product pages show a real screenshot when one exists", async () => {
+  const html = await (await get("/products/devflow")).text();
+  assert.match(html, /<img[^>]+src="\/screens\/devflow\.webp"[^>]+alt="[^"]{20,}"/);
+  const img = await get("/screens/devflow.webp");
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get("content-type"), "image/webp");
+  await img.arrayBuffer();
+});

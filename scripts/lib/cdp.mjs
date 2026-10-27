@@ -91,8 +91,9 @@ export async function launch({ port = 9300 + Math.floor(Math.random() * 600), wi
         const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find((e) => re.test(e.innerText || e.textContent || "") && e.offsetParent !== null);
         if (!el) return false; el.click(); return true; })()`);
     },
-    async shot(file) {
-      const { data } = (await send("Page.captureScreenshot", { format: "png" })).result;
+    async shot(file, quality = 85) {
+      const format = file.endsWith(".webp") ? "webp" : file.endsWith(".jpg") ? "jpeg" : "png";
+      const { data } = (await send("Page.captureScreenshot", { format, ...(format === "png" ? {} : { quality }) })).result;
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, Buffer.from(data, "base64"));
     },
