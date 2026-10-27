@@ -38,6 +38,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
   "Content-Security-Policy":
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
@@ -57,7 +59,25 @@ function parseCookies(header: string | undefined): Record<string, string> {
 
 class PayloadTooLarge extends Error {}
 
-function toWebRequest(req: http.IncomingMessage, url: URL): Request {
+/** Counts the bytes of a request body as they stream through and fails the read once the cap is passed. */
+function capBody(source: ReadableStream<Uint8Array>, state: { exceeded: boolean }): ReadableStream<Uint8Array> {
+  let total = 0;
+  return source.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > MAX_BODY_BYTES) {
+          state.exceeded = true;
+          controller.error(new PayloadTooLarge());
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+}
+
+function toWebRequest(req: http.IncomingMessage, url: URL, state: { exceeded: boolean }): Request {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
@@ -70,7 +90,8 @@ function toWebRequest(req: http.IncomingMessage, url: URL): Request {
   return new Request(url, {
     method,
     headers,
-    body: hasBody ? (Readable.toWeb(req) as unknown as ReadableStream) : undefined,
+    // The declared length can be absent (chunked) or a lie, so the cap is also enforced on the bytes read.
+    body: hasBody ? capBody(Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>, state) : undefined,
     // @ts-expect-error Node requires duplex for streaming bodies
     duplex: hasBody ? "half" : undefined,
   });
@@ -156,16 +177,20 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         return res.end("method not allowed");
       }
       const started = Date.now();
+      const body = { exceeded: false };
       try {
-        const out = await handler(toWebRequest(req, url));
+        const out = await handler(toWebRequest(req, url, body));
+        if (body.exceeded) throw new PayloadTooLarge(); // the handler swallowed the read error as a bad body
         await sendWebResponse(res, out);
         logApi(req.method ?? "GET", pathname, out.status, started);
         return;
       } catch (err) {
         if (err instanceof PayloadTooLarge) {
-          res.statusCode = 413;
           logApi(req.method ?? "GET", pathname, 413, started);
-          return res.end("payload too large");
+          // Unread upload bytes remain on this connection: answer, then drop it so it cannot be reused.
+          res.writeHead(413, { "Content-Type": "text/plain", Connection: "close" });
+          res.end("payload too large", () => req.destroy());
+          return;
         }
         logApi(req.method ?? "GET", pathname, 500, started);
         console.error(`api ${pathname}:`, err);

@@ -117,6 +117,8 @@ test("security headers and self-hosted fonts", async () => {
   const csp = res.headers.get("content-security-policy") ?? "";
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /frame-ancestors 'none'/);
+  assert.equal(res.headers.get("cross-origin-opener-policy"), "same-origin");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   const html = await res.text();
   assert.doesNotMatch(html, /googleapis|gstatic/);
   const font = await get("/fonts/ibm-plex-sans.woff2");
@@ -148,6 +150,20 @@ test("API rejects bad input without a 500", async () => {
   assert.equal((await get("/api/support")).status, 405);
   const huge = await post("/api/support", "x".repeat(300 * 1024), { headers: { "content-type": "text/plain" } });
   assert.equal(huge.status, 413);
+
+  // No Content-Length (chunked): the cap must still hold on the bytes actually read.
+  const chunk = new Uint8Array(64 * 1024);
+  let sent = 0;
+  const stream = new ReadableStream({
+    pull(c) {
+      if (sent >= 8) return c.close();
+      sent++;
+      c.enqueue(chunk);
+    },
+  });
+  const chunked = await fetch(base + "/api/support", { method: "POST", body: stream, duplex: "half", headers: { "content-type": "text/plain" } });
+  assert.equal(chunked.status, 413);
+  assert.equal((await get("/healthz")).status, 200, "server still healthy after the oversized upload");
 });
 
 test("support ticket is stored", async () => {
