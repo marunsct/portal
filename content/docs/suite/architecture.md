@@ -17,8 +17,8 @@ box running the model server can be the same machine or a second one.
   Internet ──TLS──▶   │ Gateway (Caddy or nginx), routes by hostname  │
                       │  devflow.example.com  →  devflow-app:8000     │
                       │  canvas.example.com   →  agentcanvas-web:8080 │
-                      │  matura.example.com   →  maturad:8080         │
-                      │  id.example.com       →  keycloak:8180        │
+                      │  matura.example.com   →  maturad:6001         │
+                      │  id.example.com       →  keycloak:6002        │
                       └───────┬──────────────┬───────────────┬────────┘
                               │              │               │
                       ┌───────▼──────┐ ┌─────▼──────┐ ┌──────▼───────┐

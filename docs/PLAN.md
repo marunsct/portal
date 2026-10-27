@@ -235,7 +235,7 @@ three **refuse to be iframed**:
 |---|---|---|---|---|
 | DevFlow | 8000 (UI + API same origin) | `axios baseURL '/api'`, WebSocket on `window.location.host` | none (no router basename, no `VITE_*` API var) | not set, but same-origin assumptions |
 | AgentCanvas | web 8080 (host 7777), API 8000 internal | `API_BASE = "/api/v1"`, nginx proxies to `API_UPSTREAM` | none (`BrowserRouter` without basename, no Vite `base`) | CSP `frame-ancestors 'self'` |
-| Matura | 8080 (API + portal at `/portal/`), Keycloak 8180 | same origin, `/portal/config.json` | `/portal` hard-coded; cannot be re-prefixed | CSP `frame-ancestors 'none'` |
+| Matura | 6001 (API + portal at `/portal/`), Keycloak 6002 | same origin, `/portal/config.json` | `/portal` hard-coded; cannot be re-prefixed | CSP `frame-ancestors 'none'` |
 
 Therefore the portal does **not** mount the demos under `/demo/devflow/`. It routes by
 **hostname**, which is also how every serious product site does it:
@@ -244,8 +244,8 @@ Therefore the portal does **not** mount the demos under `/demo/devflow/`. It rou
 https://www.ownstack.example           → portal (this repo)
 https://devflow.demo.ownstack.example  → DevFlow  (upstream :8000)
 https://canvas.demo.ownstack.example   → AgentCanvas web (upstream :7777)
-https://matura.demo.ownstack.example   → Matura (upstream :8080)
-https://id.demo.ownstack.example       → Keycloak for Matura (upstream :8180)
+https://matura.demo.ownstack.example   → Matura (upstream :6001)
+https://id.demo.ownstack.example       → Keycloak for Matura (upstream :6002)
 ```
 
 Locally the same layout works with no DNS changes using `*.localhost`, which browsers
@@ -263,7 +263,7 @@ resolve to 127.0.0.1: `http://www.localhost`, `http://devflow.demo.localhost`, e
                              │                       │
                    ┌─────────▼────────┐    ┌─────────▼──────────────────────────┐
                    │ portal (Next.js) │    │ products (your docker containers)   │
-                   │ pages, docs,     │    │ devflow:8000  canvas:7777  matura:8080│
+                   │ pages, docs,     │    │ devflow:8000  canvas:7777  matura:6001│
                    │ demo sessions,   │    │ (host ports, or the optional        │
                    │ support tickets  │    │  docker-compose.products.yml stack) │
                    │ /data volume     │    └─────────────────────────────────────┘

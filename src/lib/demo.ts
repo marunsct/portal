@@ -67,6 +67,63 @@ export function verifyToken(token: string | undefined | null): DemoSession | nul
   }
 }
 
+/**
+ * Host-only mode: browsers refuse a cookie shared across *.localhost, so locally the demo
+ * hosts cannot read the portal's cookie. The portal then hands the visitor over with a
+ * short-lived token that the demo host exchanges for its own cookie (see demo-enter.ts).
+ * Production (a real parent domain) shares one cookie and skips the handoff.
+ */
+export function hostOnlyMode(): boolean {
+  return cookieDomain() === undefined;
+}
+
+interface EnterPayload {
+  sid: string;
+  product: ProductId;
+  host: string;
+  exp: number; // seconds
+}
+
+const ENTER_SECONDS = 60;
+
+function signEnter(payload: string): string {
+  // A different MAC input than session cookies, so an enter token is never a valid session cookie.
+  return createHmac("sha256", secret()).update(`enter:${payload}`).digest("base64url");
+}
+
+export function issueEnterToken(session: DemoSession, host: string): string {
+  const payload = b64url(
+    JSON.stringify({ sid: session.id, product: session.product, host, exp: Math.floor(Date.now() / 1000) + ENTER_SECONDS } satisfies EnterPayload),
+  );
+  return `${payload}.${signEnter(payload)}`;
+}
+
+/** Returns the session the token was minted for, if the token is genuine, fresh, for this host and the session is live. */
+export function redeemEnterToken(token: string | null | undefined, host: string): DemoSession | null {
+  if (!token) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(signEnter(payload));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as EnterPayload;
+    if (p.exp * 1000 < Date.now() || p.host !== host.split(":")[0].toLowerCase()) return null;
+    if (sessionLog().ended.has(p.sid)) return null;
+    const rec = sessionLog().records.find((r) => r.id === p.sid && !r.ended);
+    if (!rec || rec.exp * 1000 < Date.now() || rec.product !== p.product) return null;
+    return { id: rec.id, product: rec.product, iat: rec.iat, exp: rec.exp };
+  } catch {
+    return null;
+  }
+}
+
+/** The signed session cookie value for an existing session (used by the handoff). */
+export function tokenForSession(s: DemoSession): string {
+  const payload = b64url(JSON.stringify(s));
+  return `${payload}.${sign(payload)}`;
+}
+
 /** Which product does a demo hostname belong to? */
 export function productForHost(host: string | null): ProductId | "id" | null {
   if (!host) return null;

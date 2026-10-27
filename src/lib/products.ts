@@ -286,7 +286,7 @@ export const products: Product[] = [
     version: "0.1 (M6)",
     repo: { url: "https://github.com/marunsct/Platform", branch: "main" },
     licence: "Apache-2.0 core, SDKs and conformance CLI; commercial enterprise pack",
-    port: 8080,
+    port: 6001,
     demoHostKey: "matura",
     color: "#b8791b",
     how: [
@@ -340,19 +340,25 @@ export const products: Product[] = [
     demo: {
       canDo: [
         "Sign in to a demo tenant and explore the tenant portal: members, invitations, apps, workspaces, roles.",
-        "Create a tenant, invite a user and watch the invitation email arrive in the demo mailbox.",
-        "Call the API with the demo headers and read the audit log and readiness score.",
+        "Invite a colleague and copy the invitation link the portal shows you.",
+        "Enable an app for the tenant and grant yourself a role in it.",
       ],
       cannotDo: [
         "Send real email, connect a real identity provider, or register SCIM clients against a live directory.",
         "Keep data past the nightly reset.",
       ],
-      expectation: "The portal and API respond instantly. The demo runs in development authentication mode so you can pick a user without a password.",
+      expectation: "The portal responds instantly. The demo runs in development authentication mode, so there is no password: the sign-in page asks which user to act as, and you type the demo owner's details shown on this page.",
+      credentials: [
+        { label: "User id", value: "0192b7a4-5c1e-7d2a-9f00-4b1e2a9c0d11" },
+        { label: "Email", value: "demo-owner@example.test" },
+        { label: "Name", value: "Demo Owner" },
+      ],
       firstSteps: [
-        "On the sign-in page choose the demo owner and open Overview.",
-        "Open Members, invite a colleague with the member role, then open the demo mailbox link to see the invitation.",
-        "Open Apps and enable the AgentCanvas app for the tenant; assign yourself the builder role.",
-        "Use the API console link to fetch the tenant's audit log and verify the hash chain.",
+        "On the Dev sign-in page enter the user id, email and name from this page, leave “operator” unticked, and continue.",
+        "Open Overview, then Members: you are the owner of the Demo Tenant.",
+        "Open Invitations and invite a colleague with the member role. The portal shows the invitation link once; no email is sent from the demo.",
+        "Open App access and enable an app for the tenant, then grant yourself a role in it.",
+        "Open Roles to see each app's permissions, and Workspaces to create one.",
       ],
     },
   },

@@ -23,6 +23,9 @@
 	# Caddy rejects an empty "email" directive, so fall back to a placeholder locally.
 	# Set ACME_EMAIL in .env for production so Let's Encrypt can reach you.
 	email {$ACME_EMAIL:webmaster@localhost}
+	# Set GATEWAY_LOCAL_CERTS=local_certs to sign with Caddy's own CA instead of Let's Encrypt
+	# (rehearsing HTTPS on a made-up domain such as ownstack.test; browsers must trust the CA).
+	{$GATEWAY_LOCAL_CERTS}
 	servers {
 		trusted_proxies static private_ranges
 	}
@@ -86,44 +89,69 @@
 
 # ---- demos ----------------------------------------------------------------
 
+# Where a visitor's session is handed to a demo host (used when the portal's cookie cannot be
+# shared across hosts, e.g. *.localhost): the portal exchanges a one-minute token for a cookie.
+(demo_enter) {
+	handle /__ownstack/enter {
+		rewrite * /api/demo/enter
+		reverse_proxy portal:3000 {
+			header_up X-Forwarded-Host {host}
+		}
+	}
+}
+
 {$SITE_ADDRESS_PREFIX}devflow.{$DEMO_ZONE} {
 	import security_headers
-	import demo_gate
 	import demo_unavailable
-	request_body {
-		max_size 64MB
-	}
-	reverse_proxy {$DEVFLOW_UPSTREAM} {
-		import stream_friendly
+	import demo_enter
+	handle {
+		import demo_gate
+		request_body {
+			max_size 64MB
+		}
+		reverse_proxy {$DEVFLOW_UPSTREAM} {
+			import stream_friendly
+		}
 	}
 }
 
 {$SITE_ADDRESS_PREFIX}canvas.{$DEMO_ZONE} {
 	import security_headers
-	import demo_gate
 	import demo_unavailable
-	request_body {
-		max_size 32MB
-	}
-	reverse_proxy {$AGENTCANVAS_UPSTREAM} {
-		import stream_friendly
+	import demo_enter
+	handle {
+		import demo_gate
+		request_body {
+			max_size 32MB
+		}
+		reverse_proxy {$AGENTCANVAS_UPSTREAM} {
+			import stream_friendly
+		}
 	}
 }
 
 {$SITE_ADDRESS_PREFIX}matura.{$DEMO_ZONE} {
 	import security_headers
-	import demo_gate
 	import demo_unavailable
-	reverse_proxy {$MATURA_UPSTREAM} {
-		import stream_friendly
+	import demo_enter
+	handle {
+		import demo_gate
+		# maturad serves its tenant portal at /portal/ and answers 404 at the root.
+		redir / /portal/ 302
+		reverse_proxy {$MATURA_UPSTREAM} {
+			import stream_friendly
+		}
 	}
 }
 
 {$SITE_ADDRESS_PREFIX}id.{$DEMO_ZONE} {
 	import security_headers
-	import demo_gate
 	import demo_unavailable
-	reverse_proxy {$KEYCLOAK_UPSTREAM} {
-		import stream_friendly
+	import demo_enter
+	handle {
+		import demo_gate
+		reverse_proxy {$KEYCLOAK_UPSTREAM} {
+			import stream_friendly
+		}
 	}
 }

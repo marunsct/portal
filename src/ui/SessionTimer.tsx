@@ -2,9 +2,17 @@
 
 import { useEffect, useState } from "react";
 
-export function SessionTimer({ exp }: { exp: number }) {
-  const [now, setNow] = useState(() => Date.now());
+/**
+ * `serverNow` (ms) is the server's clock at render time. The first render uses it on both
+ * sides so hydration matches; after mounting the browser's clock takes over, and the wall-clock
+ * end time is shown only then because it depends on the visitor's time zone.
+ */
+export function SessionTimer({ exp, serverNow }: { exp: number; serverNow: number }) {
+  const [now, setNow] = useState(serverNow);
+  const [mounted, setMounted] = useState(false);
   useEffect(() => {
+    setMounted(true);
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
@@ -12,7 +20,7 @@ export function SessionTimer({ exp }: { exp: number }) {
   const m = Math.floor(remaining / 60_000);
   const s = Math.floor((remaining % 60_000) / 1000);
   const ended = remaining === 0;
-  const ends = new Date(exp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const ends = mounted ? new Date(exp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
     <div>
@@ -32,7 +40,7 @@ export function SessionTimer({ exp }: { exp: number }) {
         {String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}
       </p>
       <p className="small muted" style={{ marginTop: 4 }}>
-        {ended ? "Reload this page to start another." : `Ends at ${ends}`}
+        {ended ? "Reload this page to start another." : ends ? `Ends at ${ends}` : "\u00a0"}
       </p>
     </div>
   );

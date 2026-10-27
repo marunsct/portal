@@ -202,3 +202,52 @@ test("launch page warns when the product is offline", async () => {
   assert.match(html, /offline on our side/);
   assert.match(html, /<button[^>]*disabled/);
 });
+
+test("session handoff to a demo host (host-only cookie mode)", async () => {
+  const verify = (host, cookie) =>
+    get("/api/demo/verify", { headers: { "x-forwarded-host": host, "x-forwarded-uri": "/", accept: "text/html", ...(cookie ? { cookie } : {}) } });
+  const enter = (host, t) => get(`/api/demo/enter?t=${encodeURIComponent(t)}`, { headers: { "x-forwarded-host": host } });
+
+  // no session: Open sends the visitor back to the launch page
+  const none = await get("/api/demo/open?product=devflow");
+  assert.equal(none.status, 303);
+  assert.match(none.headers.get("location"), /\/demo\/devflow\?reason=none$/);
+  assert.equal((await get("/api/demo/open?product=nope")).status, 404);
+
+  const start = await post("/api/demo/start", form({ product: "devflow" }));
+  const cookie = cookieOf(start);
+  const open = await get("/api/demo/open?product=devflow", { headers: { cookie } });
+  assert.equal(open.status, 303);
+  const loc = new URL(open.headers.get("location"));
+  assert.equal(loc.host, "devflow.demo.localhost");
+  assert.equal(loc.pathname, "/__ownstack/enter");
+  const token = loc.searchParams.get("t");
+  assert.ok(token);
+
+  // the token is bound to its host
+  assert.equal((await enter("canvas.demo.localhost", token)).status, 410);
+  assert.equal((await enter("devflow.demo.localhost", "garbage")).status, 410);
+  // an enter token is not a session cookie
+  assert.equal((await verify("devflow.demo.localhost", `ownstack_demo=${token}`)).status, 302);
+
+  // redeeming it yields a cookie the gateway accepts
+  const ok = await enter("devflow.demo.localhost", token);
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get("location"), "/");
+  const hostCookie = cookieOf(ok);
+  assert.ok(hostCookie);
+  assert.doesNotMatch(ok.headers.getSetCookie()[0], /Domain=/i, "host-only: no Domain attribute");
+  assert.equal((await verify("devflow.demo.localhost", hostCookie)).status, 200);
+
+  // ending the session kills both the portal cookie and the host cookie
+  await post("/api/demo/end", "", { headers: { cookie } });
+  assert.equal((await verify("devflow.demo.localhost", hostCookie)).status, 302);
+  assert.equal((await enter("devflow.demo.localhost", token)).status, 410);
+});
+
+test("launch page opens the product through the portal, not by a direct link", async () => {
+  const start = await post("/api/demo/start", form({ product: "agentcanvas" }));
+  const html = await (await get("/demo/agentcanvas?started=1", { headers: { cookie: cookieOf(start) } })).text();
+  assert.match(html, /href="\/api\/demo\/open\?product=agentcanvas"/);
+  assert.doesNotMatch(html, /hydrat/i);
+});

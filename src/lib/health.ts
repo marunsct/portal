@@ -25,7 +25,9 @@ async function probe(product: ProductId): Promise<Health> {
       cache: "no-store",
       redirect: "manual",
     });
-    return res.status < 500 ? "up" : "down";
+    // Only a real answer from the product counts. A 404 means something else owns the port
+    // (a stale upstream setting), and 5xx means the product itself is unwell.
+    return res.status >= 200 && res.status < 400 ? "up" : "down";
   } catch {
     return "down";
   } finally {

@@ -8,7 +8,7 @@ change the things that will change.
 - Ubuntu 22.04/24.04 or Debian 12, Docker Engine 24+ with Compose v2, 16 cores, 32 GB RAM,
   200 GB SSD. The model server can be on the same machine (GPU) or on a second box.
 - Open TCP 80 and 443 to the internet. Nothing else needs to be public; the products' own
-  ports (8000, 7777, 8080, 8180) must be reachable only from this host (bind them to the
+  ports (8000, 7777, 6001, 6002) must be reachable only from this host (bind them to the
   Docker bridge or firewall them; `scripts/products.sh` binds AgentCanvas to 0.0.0.0 so the
   gateway container can reach it — restrict it with `ufw` to the `docker0` interface).
 - Clone this repository to `/opt/ownstack/portal` and run as a user in the `docker` group.
@@ -143,9 +143,10 @@ visitor's IP rather than the gateway's. Keep those ports closed to the internet.
   in a new tab for that reason. Do not try to iframe them.
 - The concurrency counter is per portal process and file-based. Fine for one replica; move
   to a shared store before running several portal replicas.
-- Local testing with `*.localhost`: Chromium refuses cookies scoped to `localhost`, so on
-  `PUBLIC_DOMAIN=localhost` the demo cookie is host-only and the demo hosts cannot see it.
-  Set `DEMO_GATE_DISABLED=true` in `.env` to let the gateway through while developing, or
-  test the real gate with a hosts-file domain: add a line such as
-  `127.0.0.1 www.ownstack.test devflow.demo.ownstack.test canvas.demo.ownstack.test matura.demo.ownstack.test`
-  to `/etc/hosts` and set `PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`.
+- Local testing with `*.localhost`: Chromium refuses cookies scoped to `localhost`, so there
+  the demo cookie is host-only. The launch page's Open button (`/api/demo/open`) therefore
+  hands the session to the demo host with a one-minute token, and the gateway exchanges it for
+  that host's own cookie at `/__ownstack/enter`. The gate stays on; `DEMO_GATE_DISABLED=true`
+  is only an escape hatch. To rehearse the production cookie, use a made-up domain
+  (`PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`; the e2e scripts need no
+  hosts-file edits, see docs/GETTING-STARTED.md §3.6).

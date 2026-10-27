@@ -129,7 +129,7 @@ matura_up() {
 matura_demo_tenant() {
   # Development auth: identity comes from headers. Create one tenant for the demo owner.
   local uid="0192b7a4-5c1e-7d2a-9f00-4b1e2a9c0d11"
-  curl -fsS -X POST http://localhost:8080/v1/tenants \
+  curl -fsS -X POST http://localhost:6001/v1/tenants \
     -H "X-Matura-Dev-User: $uid" -H "X-Matura-Dev-Email: demo-owner@example.test" \
     -H "X-Matura-Dev-Name: Demo Owner" -H "Idempotency-Key: demo-tenant-1" \
     -H "Content-Type: application/json" \
@@ -145,7 +145,7 @@ cmd_reset()  { log "resetting demo data"; devflow_reset; agentcanvas_reset; matu
 cmd_status() {
   printf '%-12s %s\n' devflow     "$(curl -fsS -m 3 http://localhost:8000/api/health >/dev/null 2>&1 && echo up || echo down)"
   printf '%-12s %s\n' agentcanvas "$(curl -fsS -m 3 http://localhost:7777/ >/dev/null 2>&1 && echo up || echo down)"
-  printf '%-12s %s\n' matura      "$(curl -fsS -m 3 -o /dev/null http://localhost:8080/healthz/live && echo up || echo down)"
+  printf '%-12s %s\n' matura      "$(curl -fsS -m 3 -o /dev/null http://localhost:6001/healthz/live && echo up || echo down)"
 }
 cmd_logs() {
   case "${1:-}" in

@@ -72,14 +72,14 @@ curl -s -X POST $MATURA/admin/v1/evidence -H "Authorization: Bearer $TOKEN" -H '
 
 | Endpoint | Port | Answer |
 |---|---|---|
-| `GET /healthz/live` | 8080 | `204` while the process runs |
-| `GET /healthz/ready` | 8080 | `204`, or `503 application/problem+json` with `not-ready` when the database does not answer a ping |
+| `GET /healthz/live` | 6001 | `204` while the process runs |
+| `GET /healthz/ready` | 6001 | `204`, or `503 application/problem+json` with `not-ready` when the database does not answer a ping |
 
 Use `live` for liveness and `ready` for readiness and load-balancer checks. Migrations run before the listener opens, so a long migration shows as not yet listening rather than unready; the Helm chart uses a startup probe for that.
 
 ### Metrics
 
-`GET /metrics` on `MATURA_METRICS_ADDR` (default `:9090`, a separate listener so it is never exposed through the proxy by accident) in Prometheus text format:
+`GET /metrics` on `MATURA_METRICS_ADDR` (default `:6006`, a separate listener so it is never exposed through the proxy by accident) in Prometheus text format:
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|

@@ -6,7 +6,7 @@
 # The three products are NOT started by this file. Run each with its own compose bundle
 # (scripts/products.sh does it for you) and point the *_UPSTREAM variables at them.
 # By default they are expected on the Docker host: host.docker.internal:8000 (DevFlow),
-# :7777 (AgentCanvas web), :8080 (Matura), :8180 (Keycloak for Matura).
+# :7777 (AgentCanvas web), :6001 (Matura), :6002 (Keycloak for Matura).
 
 name: ownstack-portal
 
@@ -27,7 +27,8 @@ services:
       DEMO_GATE_DISABLED: ${DEMO_GATE_DISABLED:-false}
       DEVFLOW_UPSTREAM: ${DEVFLOW_UPSTREAM:-http://host.docker.internal:8000}
       AGENTCANVAS_UPSTREAM: ${AGENTCANVAS_UPSTREAM:-http://host.docker.internal:7777}
-      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:8080}
+      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:6001}
+      DEVFLOW_DEMO_USERNAME: ${DEVFLOW_DEMO_USERNAME:-}
       DEVFLOW_DEMO_PASSWORD: ${DEVFLOW_DEMO_PASSWORD:-}
       SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
     volumes:
@@ -60,11 +61,12 @@ services:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
       DEMO_ZONE: ${DEMO_ZONE:-demo.${PUBLIC_DOMAIN:-localhost}}
       SITE_ADDRESS_PREFIX: ${SITE_ADDRESS_PREFIX:-}
+      GATEWAY_LOCAL_CERTS: ${GATEWAY_LOCAL_CERTS:-}
       ACME_EMAIL: ${ACME_EMAIL:-webmaster@localhost}
       DEVFLOW_UPSTREAM: ${DEVFLOW_UPSTREAM:-http://host.docker.internal:8000}
       AGENTCANVAS_UPSTREAM: ${AGENTCANVAS_UPSTREAM:-http://host.docker.internal:7777}
-      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:8080}
-      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-http://host.docker.internal:8180}
+      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:6001}
+      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-http://host.docker.internal:6002}
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

@@ -9,8 +9,9 @@ import { SessionTimer } from "@/src/ui/SessionTimer";
 import { Island } from "@/src/ui/Island";
 import styles from "./launch.module.css";
 
-const demoPasswordEnv: Partial<Record<ProductId, string>> = {
-  devflow: "DEVFLOW_DEMO_PASSWORD",
+/** Credentials the operator can override per host: the product's own instance decides what works. */
+const demoCredentialEnv: Partial<Record<ProductId, Record<string, string>>> = {
+  devflow: { Username: "DEVFLOW_DEMO_USERNAME", Password: "DEVFLOW_DEMO_PASSWORD" },
 };
 
 export const demoLaunchPage: Page = {
@@ -34,12 +35,15 @@ export const demoLaunchPage: Page = {
 
   const credentials =
     p.demo.credentials?.map((c) => {
+      const envName = demoCredentialEnv[p.id]?.[c.label];
+      const value = envName ? process.env[envName] : undefined;
       if (c.label === "Password") {
-        const envName = demoPasswordEnv[p.id];
-        const value = envName ? process.env[envName] : undefined;
-        return { label: c.label, value: active ? (value ?? "not configured on this host") : "shown once your session starts" };
+        return {
+          label: c.label,
+          value: active ? (value ?? "not set up on this server yet; please contact us") : "shown once your session starts",
+        };
       }
-      return c;
+      return { label: c.label, value: value ?? c.value };
     }) ?? [];
 
   return (
@@ -87,8 +91,8 @@ export const demoLaunchPage: Page = {
           <aside className={`stack ${styles.aside}`} style={{ ["--stack-gap" as string]: "1.4rem" }}>
             {active ? (
               <div className={`panel ${styles.sessionPanel}`}>
-                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp }} />
-                <a href={target} target="_blank" rel="noopener" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }}>
+                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp, serverNow: Date.now() }} />
+                <a href={`/api/demo/open?product=${p.id}`} target="_blank" rel="noopener" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }}>
                   Open {p.name} in a new tab
                 </a>
                 <p className="small muted mono" style={{ wordBreak: "break-all" }}>

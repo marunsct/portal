@@ -9,6 +9,8 @@ plane). Everything runs in Docker on hardware you own.
 - Company vision, product positioning and the reasoning behind the architecture:
   [`docs/PLAN.md`](docs/PLAN.md)
 - Hosting runbook (DNS, TLS, demos, backups, nightly reset): [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+- Choices made on your behalf during unattended hardening, with reasons and how to undo them:
+  [`decisions.md`](decisions.md)
 - Market research behind the vision (October 2026): [`docs/research/`](docs/research/)
 
 ## What is in here
@@ -38,7 +40,7 @@ open http://www.localhost        # portal
 
 Browsers resolve `*.localhost` to 127.0.0.1, so the demo hosts work with no DNS changes:
 `http://devflow.demo.localhost`, `http://canvas.demo.localhost`, `http://matura.demo.localhost`.
-They route to the products on the Docker host's ports 8000, 7777 and 8080; start those with:
+They route to the products on the Docker host's ports 8000, 7777 and 6001; start those with:
 
 ```bash
 scripts/products.sh up           # clones the three repos and runs their compose bundles
@@ -81,7 +83,10 @@ backing up leads and tickets, and self-hosting the fonts, are in `docs/OPERATION
 The portal issues a signed, time-limited cookie on the parent domain when a visitor starts a
 session (`POST /api/demo/start`). Caddy's `forward_auth` asks `GET /api/demo/verify` on every
 request to a demo host; the portal checks the cookie against that host's product and answers
-200, or 302 back to the launch page. Concurrency is counted from an append-only
+200, or 302 back to the launch page. Where a parent-domain cookie is impossible (`*.localhost`),
+the launch page's Open button goes through `GET /api/demo/open`, which mints a one-minute token
+bound to the demo host; the gateway routes `/__ownstack/enter` on that host to the portal, which
+swaps the token for a host-only cookie. Ending a session invalidates every copy of the cookie. Concurrency is counted from an append-only
 `/data/sessions.jsonl`; leads and support tickets land in `/data/leads.jsonl` and
 `/data/tickets.jsonl`. No database is required.
 

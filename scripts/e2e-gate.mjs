@@ -1,56 +1,70 @@
 // Real-browser end-to-end check of the demo gate (no dependencies: drives Chrome over DevTools).
+// Run it against either setup; Chrome resolves *.ownstack.test itself, so /etc/hosts is untouched.
 //
-// Needs the stack running on a made-up domain so cookies can be shared across hosts:
-//   .env: PUBLIC_DOMAIN=ownstack.test  DEMO_ZONE=demo.ownstack.test  (gate enabled)
-//   docker compose up -d
-//   node scripts/e2e-gate.mjs          # SHOT_DIR=/some/dir also saves screenshots
-// Chrome resolves *.ownstack.test to 127.0.0.1 itself, so /etc/hosts is untouched.
-import { spawn } from "node:child_process";
-const port = 9333;
-const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`,
-  "--host-resolver-rules=MAP *.ownstack.test 127.0.0.1", "--user-data-dir=/tmp/e2e-profile-" + Date.now(), "about:blank"], { stdio: "ignore" });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let targets;
-for (let i = 0; i < 50; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.length) break; } catch {} await sleep(200); }
-const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
-await new Promise((r) => (ws.onopen = r));
-let id = 0; const pending = new Map();
-ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } };
-const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const evalJs = async (expr) => (await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
-const go = async (url) => { await send("Page.navigate", { url }); await sleep(1800); return { url: await evalJs("location.href"), title: await evalJs("document.title"), text: await evalJs("document.body.innerText.slice(0,400)") }; };
-await send("Page.enable"); await send("Runtime.enable");
+// A. Default local setup (http://localhost, no .env changes; host-only cookies + session handoff):
+//      docker compose up -d --build
+//      E2E_DOMAIN=localhost node scripts/e2e-gate.mjs
+//
+// B. Production-like HTTPS rehearsal (shared parent-domain Secure cookie):
+//      .env: PUBLIC_DOMAIN=ownstack.test  DEMO_ZONE=demo.ownstack.test  SITE_ADDRESS_PREFIX=
+//            DEMO_SCHEME=https  GATEWAY_LOCAL_CERTS=local_certs
+//      docker compose up -d && docker compose restart gateway
+//      node scripts/e2e-gate.mjs
+//
+// SHOT_DIR=/some/dir also saves a screenshot of the live-session page.
+import { launch, sleep, SCHEME, DOMAIN, www, host } from "./lib/cdp.mjs";
+
+const sharedCookie = DOMAIN !== "localhost";
+const page = await launch();
 const results = [];
-const check = (name, ok, extra = "") => { results.push(ok); console.log(ok ? "PASS" : "FAIL", name, ok ? "" : extra); };
+const check = (name, ok, extra = "") => {
+  results.push(ok);
+  console.log(ok ? "PASS" : "FAIL", name, ok ? "" : extra);
+};
+const click = (sel) => page.evalJs(`document.querySelector(${JSON.stringify(sel)}).click()`);
+console.log(`mode: ${sharedCookie ? "shared parent-domain cookie" : "host-only cookies + handoff"} (${SCHEME}://*.${DOMAIN})\n`);
 
-let r = await go("http://canvas.demo.ownstack.test/");
-check("anonymous visit to demo host lands on launch page", /www\.ownstack\.test\/demo\/agentcanvas\?reason=none/.test(r.url), r.url);
+let r = await page.go(`${host("canvas")}/`);
+check("anonymous visit to demo host lands on launch page", new RegExp(`www\\.${DOMAIN}/demo/agentcanvas\\?reason=none`).test(r.url), r.url);
 
-r = await go("http://www.ownstack.test/demo/agentcanvas");
+r = await page.go(`${www}/demo/agentcanvas`);
 check("launch page shows start button", /Start a 45-minute session/.test(r.text), r.text);
-await evalJs(`document.querySelector('form[action="/api/demo/start"] button[type=submit]').click()`);
+await click('form[action="/api/demo/start"] button[type=submit]');
 await sleep(1800);
-r = { url: await evalJs("location.href"), text: await evalJs("document.body.innerText.slice(0,400)") };
-if (process.env.SHOT_DIR) { const { data } = (await send("Page.captureScreenshot", { format: "png" })).result; (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/live.png", Buffer.from(data, "base64")); }
+r = await page.state();
+if (process.env.SHOT_DIR) await page.shot(`${process.env.SHOT_DIR}/live.png`);
 check("starting a session shows the live state", /session is live/.test(r.text), r.text);
-const cookies = (await send("Network.getAllCookies")).result.cookies.filter((c) => c.name === "ownstack_demo");
-check("cookie is scoped to the parent domain", cookies[0]?.domain === ".ownstack.test", JSON.stringify(cookies[0]));
-check("cookie is HttpOnly", cookies[0]?.httpOnly === true);
+const cookies = await page.cookies("ownstack_demo");
+check("session cookie is HttpOnly", cookies[0]?.httpOnly === true, JSON.stringify(cookies[0]));
+if (sharedCookie) check("cookie is scoped to the parent domain", cookies[0]?.domain === `.${DOMAIN}`, JSON.stringify(cookies[0]));
+check("cookie is Secure on https", SCHEME !== "https" || cookies[0]?.secure === true);
 
-r = await go("http://canvas.demo.ownstack.test/");
-check("demo host opens with a live session", /canvas\.demo\.ownstack\.test/.test(r.url) && !/reason=/.test(r.url), r.url + " " + r.text);
-r = await go("http://devflow.demo.ownstack.test/");
-check("session for another product is bounced", /www\.ownstack\.test\/demo\/devflow\?reason=other/.test(r.url), r.url);
+// The launch page's Open button: direct in production, via the one-minute handoff locally.
+r = await page.go(`${www}/api/demo/open?product=agentcanvas`, 2500);
+check("Open lands in the product, not back on the launch page", r.url.startsWith(host("canvas")) && !/reason=/.test(r.url), r.url + " " + r.text);
+r = await page.go(`${host("canvas")}/`);
+check("demo host stays open on later visits", r.url.startsWith(host("canvas")), r.url);
+r = await page.go(`${host("devflow")}/`);
+check("session for another product is bounced", new RegExp(`www\\.${DOMAIN}/demo/devflow\\?reason=(other|none)`).test(r.url), r.url);
 
-r = await go("http://www.ownstack.test/demo/agentcanvas");
+if (!sharedCookie) {
+  // The handoff token is single-host and short-lived: a replay on another host must fail.
+  const tok = new URL((await page.send("Page.getNavigationHistory")).result.entries.find((e) => /__ownstack\/enter/.test(e.url))?.url ?? `${host("canvas")}/__ownstack/enter?t=x`).searchParams.get("t") ?? "x";
+  r = await page.go(`${host("devflow")}/__ownstack/enter?t=${encodeURIComponent(tok)}`, 800);
+  check("handoff token cannot be replayed on another host", /expired/i.test(r.text), r.text);
+  r = await page.go(`${host("canvas")}/__ownstack/enter?t=garbage`, 800);
+  check("garbage handoff token is refused", /expired/i.test(r.text), r.text);
+}
+
+r = await page.go(`${www}/demo/agentcanvas`);
 check("timer island renders", /\d+:\d\d|minute/i.test(r.text), r.text);
-await evalJs(`document.querySelector('form[action="/api/demo/end"] button').click()`);
+await click('form[action="/api/demo/end"] button');
 await sleep(1800);
-r = { url: await evalJs("location.href"), text: await evalJs("document.body.innerText.slice(0,300)") };
+r = await page.state();
 check("ending lands on the ended page", /demo\/ended/.test(r.url), r.url);
-r = await go("http://canvas.demo.ownstack.test/");
-check("after ending, the demo host is gated again", /reason=none/.test(r.url), r.url);
+r = await page.go(`${host("canvas")}/`);
+check("after ending, the demo host is gated again", /reason=(none|expired)/.test(r.url), r.url);
 
-ws.close(); chrome.kill();
+page.close();
 console.log(results.every(Boolean) ? "ALL PASSED" : "FAILURES");
 process.exit(results.every(Boolean) ? 0 : 1);
