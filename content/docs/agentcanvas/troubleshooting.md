@@ -84,9 +84,9 @@ Fix: prefer an HTTP connector. If you need stdio servers, set `AGENTCANVAS_ALLOW
 Cause: the API image was pulled without that framework's runtime, or `AGENTCANVAS_ADAPTERS` leaves it out.
 Fix: pull the full image variant from the registry (the default `api` tag includes every framework); check `GET /api/v1/frameworks` for `ready` and `setup`. Workflows can still be designed and exported without the runtime.
 
-**An approval answered in the Inbox does nothing, or the run says the pause was already decided (non-LangGraph workflow)**
-Cause: paused runs on CrewAI, ADK, Pydantic AI, Agno, the Microsoft Agent Framework, Strands, LlamaIndex, Mastra and the OpenAI Agents SDK live in one API process's memory; with two replicas the answer may land on the other one, and a replica restart loses the pause.
-Fix: `API_REPLICAS=1` for those workflows; after a restart, start the run again.
+**An approval answered in the Inbox does nothing, or the run says nothing to resume (non-LangGraph workflow, before 0.29.0)**
+Cause: up to 0.28.x, paused runs on CrewAI, ADK, Pydantic AI, Agno, the Microsoft Agent Framework, Strands, LlamaIndex, Mastra and the OpenAI Agents SDK lived in one API process's memory; with two replicas the answer could land on the other one, and a restart lost the pause.
+Fix: upgrade to 0.29.0 or later, which stores the paused state with the conversation. On an older version run `API_REPLICAS=1` for those workflows and start the run again after a restart.
 
 **Saving a workflow reports a conflict (409)**
 Cause: optimistic concurrency with `ETag`/`If-Match`: someone else saved first.

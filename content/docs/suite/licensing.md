@@ -47,8 +47,8 @@ Your licence email contains registry credentials:
 docker login registry.ownstack.example -u <licensee-id>
 # password: the pull token from the licence email
 
-docker pull registry.ownstack.example/agentcanvas/api:0.28.1
-docker pull registry.ownstack.example/agentcanvas/web:0.28.1
+docker pull registry.ownstack.example/agentcanvas/api:0.32.3
+docker pull registry.ownstack.example/agentcanvas/web:0.32.3
 ```
 
 Tokens can be rotated from the support page. Images are signed; the digests are listed in

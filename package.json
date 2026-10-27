@@ -11,7 +11,9 @@
     "dev": "node scripts/build.mjs --watch & NODE_ENV=development node --watch dist/server.js",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/build.mjs && node --test tests/*.test.mjs"
+    "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
+    "drift": "node scripts/check-drift.mjs",
+    "e2e": "E2E_DOMAIN=localhost sh -c 'node scripts/e2e-gate.mjs && node scripts/e2e-demos.mjs && node scripts/e2e-journeys.mjs && node scripts/e2e-pages.mjs'"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

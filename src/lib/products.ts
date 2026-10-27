@@ -186,7 +186,7 @@ export const products: Product[] = [
     audience:
       "Builders and small teams who want to design agents visually but refuse to be locked into a proprietary engine, and teams that need evaluation and governance before an agent reaches production.",
     status: "beta",
-    version: "0.28.1",
+    version: "0.32.3",
     repo: { url: "https://github.com/marunsct/AgentCanvas", branch: "main", public: false },
     licence: "Fair Core License (FCL-1.0-ALv2); each release becomes Apache-2.0 after two years",
     port: 7777,

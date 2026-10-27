@@ -141,6 +141,33 @@ browser), so a later run could silently attach to a stale browser with old cooki
 Chrome in its own process group on a random port and kills the group on exit. Earlier passes
 were re-run afterwards.
 
+### D-2026-10-28-14 AgentCanvas pages brought up to v0.32.3
+The portal's AgentCanvas pages were written against 0.28.1; the repository is at v0.32.3 (the
+changelog lists ten releases in between, two of them structural). I updated, from the repository's own
+changelog and deployment guide: the changelog page (0.29.0 to 0.32.3), the product catalogue
+version, the pinned image versions in the quick start, installation and licensing docs; the
+production compose description (a `sandbox` service, required `AGENTCANVAS_SANDBOX_TOKEN` and
+`LANGGRAPH_AES_KEY`); the configuration reference (`remote` execution, sandbox URL, token and
+concurrency, the other framework interpreters); and the "known limits" and scaling sections, whose
+single-replica, request-size, canvas-redraw and keyboard-access caveats were fixed in those releases.
+**Why.** Telling an evaluator that production defaults to a limits-only sandbox, when it now
+defaults to an isolated service, understates the product and is simply out of date.
+**Not published:** the repository's three "Unreleased" hardening sections. Its own handover says
+the release tags v0.1.0 to v0.32.x have not been pushed; the site now states 0.32.3, which is what
+the changelog calls the latest release. If you would rather keep the site on tagged releases only,
+revert this commit's content changes.
+**DevFlow and Matura.** Not changed beyond Matura's ports: DevFlow's repository has no version
+tags to follow, and Matura's changelog is a single "Unreleased" section.
+
+### D-2026-10-28-15 `npm run drift` keeps the site honest
+These three products ship almost daily, and the site had drifted twice in a week (Matura's ports,
+AgentCanvas's sandbox). `scripts/check-drift.mjs` compares the catalogue, the changelog page, the
+docs and their pinned image versions, default ports and documented environment variables with the
+repositories under `~/Desktop` (override with `AGENTCANVAS_REPO`, `MATURA_REPO`, `DEVFLOW_REPO`).
+It understands AgentCanvas's pydantic settings, where a variable exists by field name alone, which
+a plain text search misses. Run it before publishing content; wiring it into CI needs the product
+repositories checked out next to the portal, which I did not assume.
+
 ---
 
 ## 2026-10-19 to 2026-10-20 (first cycle)

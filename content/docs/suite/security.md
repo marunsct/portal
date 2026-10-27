@@ -60,9 +60,10 @@ compose bundles read them from `.env` or Docker secrets.
   under CPU, memory and process limits, either inside the worker container or in a separate
   sandbox container (which needs the Docker socket; prefer the in-container mode unless you
   need stronger separation between runs).
-- AgentCanvas runs user Python in an in-process, subprocess or Docker sandbox. The
-  subprocess sandbox applies limits but is not isolation; use the Docker sandbox for
-  untrusted code.
+- AgentCanvas runs user Python in a sandbox. The production default is a separate sandbox
+  service with no database credentials, keys or network; the in-process and subprocess
+  modes apply limits but are not isolation, and a production server logs a warning when
+  they are used.
 
 ## Audit and evidence
 

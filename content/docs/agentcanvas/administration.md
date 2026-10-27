@@ -53,7 +53,7 @@ Only Matura's **shared** data mode is supported; a token with `pmode` `schema` o
 
 - **Secrets** are project-scoped, encrypted with a per-organisation data key wrapped by the master key (`AGENTCANVAS_KMS_KEY`, or derived from `AGENTCANVAS_SECRET_KEY`). Names only ever leave the server; values are masked `***` in events and traces. A key typed straight into a setting fails validation (E050). Rotate the master key by setting the new `AGENTCANVAS_KMS_KEY`, keeping the old one in `AGENTCANVAS_KMS_PREVIOUS_KEYS`, and running `python -m agentcanvas.security.kms rewrap` inside an API container.
 - **Checkpoints** are encrypted at rest when `LANGGRAPH_AES_KEY` (32 characters) is set.
-- **Workspace code** runs where `AGENTCANVAS_SCRIPT_EXECUTION` says. `subprocess` applies time, memory and file limits and blocks network by default, but runs as the server's user on the server's filesystem. Use `docker` for code you do not trust. Every run passes the security gate first (E041, E042, E043, E080), including runs started by cron, webhooks, events and hand-over.
+- **Workspace code** runs where `AGENTCANVAS_SCRIPT_EXECUTION` says. In production the default is `remote`: a `sandbox` service with no database credentials, keys or network sees only the files of the call. `subprocess` applies time, memory and file limits and blocks network by default, but runs as the server's user on the server's filesystem; it is not isolation, and a production server logs `sandbox.not_isolated` when it is used. `docker` and `langsmith` are the other isolated modes. Every run passes the security gate first (E041, E042, E043, E080), including runs started by cron, webhooks, events and hand-over.
 - **Local MCP servers** (`stdio`) start programs on the API host and are off by default (`AGENTCANVAS_ALLOW_LOCAL_MCP`).
 - **Policies** (`/policies`, `GET/POST/PUT/DELETE /v1/org/policies`) are CEL rules enforced by the editor and at publish time. Presets: *Writes need approval* (`node.effects.all(e, e.effect != "external_write" || e.gated)`) and *Approved models in prod*. Names available: `node` (`type`, `config`, `effects`, `ungated`, `models`, `tools`), `resource`, `workflow`, `env`.
 - **Release gates** per environment refuse a publish that scores below the bar; admin overrides need a reason and are audited.
@@ -110,13 +110,11 @@ Nightly: `ENV_FILE=infra/.env.prod infra/scripts/backup.sh /backups/agentcanvas-
 
 ## Scaling and single-replica constraints
 
-The API is stateless for LangGraph workflows: `API_REPLICAS=2` (or more) share Postgres and the `workspaces` volume, nginx balances across them, cron fires once per minute however many replicas run, and a replica that shuts down hands running runs to another at a step boundary (`/readyz` returns 503 while draining).
+The API is stateless: `API_REPLICAS=2` (or more) share Postgres and the `workspaces` volume, nginx balances across them, cron fires once per minute however many replicas run, and a replica that shuts down hands running runs to another at a step boundary (`/readyz` returns 503 while draining). Since 0.29.0 this holds for every framework: a paused run is stored with its conversation, so an approval answered on any replica, or after a restart, resumes it, and a run claims its conversation in the database so a second replica's run on the same thread gets 409.
 
-What does not scale out yet:
+Things to know when you scale out:
 
-- **Paused runs of workflows on CrewAI, Google ADK, Pydantic AI, Agno, the Microsoft Agent Framework, Strands, LlamaIndex, Mastra and the OpenAI Agents SDK** live in one API process's memory. With two replicas an approval may be answered on the wrong one. Use `API_REPLICAS=1` when such workflows pause for people. A replica restart ends those runs with an error that says to start again.
-- A fresh run on a thread is guarded in-process only, so two replicas can start runs on one thread at the same time.
-- One framework worker process per framework per API process serves all its runs; it starts on first use (a few seconds) and is restarted if it dies.
-- Workspace saves run git and ruff synchronously; knowledge indexing is per server.
+- One framework worker process per framework per API process serves all its runs; it starts on first use (a few seconds), is restarted if it dies, and a run whose worker is silent for 10 minutes ends with a timeout.
+- Workspace saves (git and ruff) run in a worker thread, one at a time per workspace; knowledge indexing is per server.
 
 Workspaces must be on a volume every replica mounts (`/data/workspaces`); on Kubernetes that means a `ReadWriteMany` volume or a single replica.

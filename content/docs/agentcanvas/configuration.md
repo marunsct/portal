@@ -14,7 +14,7 @@ The API reads its settings from the environment (or a `.env` file in its working
 |---|---|---|
 | `DATABASE_URL` (no prefix) | `sqlite+aiosqlite:///./agentcanvas.db` | SQLAlchemy URL of the control database. Use `postgresql://user:pass@host:5432/agentcanvas` on a server. In `compose.prod.yml` the API connects as `agentcanvas_app`, an ordinary role, so row-level security applies. |
 | `AGENTCANVAS_ENV` | `dev` | `dev`, `test`, `staging` or `prod`. `staging` and `prod` refuse `AUTH_MODE=dev`, weak secret keys, and hide the interactive API docs (`/docs`). |
-| `AGENTCANVAS_EDITION` | `dev` | `dev` (self-hosted) or `hosted` (multi-tenant service). `hosted` refuses blocks that run code on the server (E041) and requires a `docker` or `langsmith` sandbox. Keep `dev` for a licensed install. |
+| `AGENTCANVAS_EDITION` | `dev` | `dev` (self-hosted) or `hosted` (multi-tenant service). `hosted` refuses blocks that run code on the server (E041) and requires a `remote`, `docker` or `langsmith` sandbox. Keep `dev` for a licensed install. |
 | `AGENTCANVAS_SECRET_KEY` | `dev-only-change-me` | Signs sessions and derives the secrets master key when `KMS_KEY` is empty. 64+ random characters in production; under 32 or the default is refused in `staging`/`prod`. |
 | `AGENTCANVAS_AUTO_MIGRATE` | `true` | Run `alembic upgrade head` on start. `compose.prod.yml` sets `false` and runs the `migrate` service once instead. |
 | `AGENTCANVAS_SEED_DEV_DATA` | `true` | Create the default organisation, project and (in `dev` auth mode) the admin user when missing. |
@@ -28,7 +28,7 @@ The API reads its settings from the environment (or a `.env` file in its working
 | `AGENTCANVAS_IN_DOCKER` | `1` in the image | Tells setup hints to name `docker` commands instead of `make` targets. |
 | `AGENTCANVAS_MASTRA_DIR` | `/opt/mastra` in the image | Where Mastra and its Node.js live. |
 | `AGENTCANVAS_NODE` | `node` on PATH | Node.js 22.18+ for Mastra workflows, if not on PATH. |
-| `AGENTCANVAS_CREWAI_PYTHON` | `.frameworks/crewai/bin/python` | Python interpreter of the CrewAI environment. |
+| `AGENTCANVAS_CREWAI_PYTHON` | `.frameworks/crewai/bin/python` | Python interpreter of the CrewAI environment. The other framework environments have the same setting (`AGENTCANVAS_GOOGLE_ADK_PYTHON`, `…_PYDANTIC_AI_PYTHON`, `…_AGNO_PYTHON`, `…_MICROSOFT_AGENT_FRAMEWORK_PYTHON`, `…_STRANDS_PYTHON`, `…_LLAMAINDEX_PYTHON`). |
 | `FORWARDED_ALLOW_IPS` (no prefix) | `127.0.0.1` (compose: `*`) | Proxies whose `X-Forwarded-*` headers uvicorn trusts. `*` is safe in the compose network because only the web container reaches the API. |
 
 ## Models and LLM providers
@@ -67,7 +67,9 @@ Model ids are written `provider:model`, for example `ollama:llama3.3`, `lmstudio
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AGENTCANVAS_SCRIPT_EXECUTION` | `inprocess` (compose: `subprocess`) | Where workspace code (scripts, Python tools, custom widgets, event handlers) runs: `inprocess`, `subprocess` (time, memory and file limits, no network by default, but the server's user and filesystem: not an isolation boundary), `docker` (a container per run from `SANDBOX_IMAGE`; needs the Docker socket), `langsmith` (LangSmith Sandbox). |
+| `AGENTCANVAS_SCRIPT_EXECUTION` | `inprocess` (the production compose file, the Helm chart and the local Docker app: `remote`) | Where workspace code (scripts, Python tools, custom widgets, event handlers) runs: `remote` (the sandbox service: a separate container with no database credentials, keys or other projects' files, and no network), `inprocess`, `subprocess` (time, memory and file limits, no network by default, but the server's user and filesystem: not an isolation boundary, and a production server logs a `sandbox.not_isolated` warning), `docker` (a container per run from `AGENTCANVAS_SANDBOX_IMAGE`; needs the Docker socket), `langsmith` (LangSmith Sandbox). |
+| `AGENTCANVAS_SANDBOX_URL`, `AGENTCANVAS_SANDBOX_TOKEN` | unset (compose and chart set the URL) | With `remote`: where the sandbox service listens (`http://sandbox:8090`) and the bearer token (32+ random characters) the API presents to it. The service refuses requests without it. |
+| `AGENTCANVAS_SANDBOX_CONCURRENCY` | `8` | Set on the sandbox service: how many calls it runs at the same time. |
 | `AGENTCANVAS_SANDBOX_IMAGE` | `python:3.12-slim` | Image for the `docker` sandbox. |
 | `AGENTCANVAS_LANGSMITH_SNAPSHOT`, `AGENTCANVAS_LANGSMITH_SANDBOX_ENDPOINT`, `AGENTCANVAS_LANGSMITH_IDLE_S` | unset, unset, `600` | LangSmith sandbox options. |
 | `AGENTCANVAS_ALLOW_LOCAL_MCP` | `false` | Allow `stdio` MCP servers that start a program (`npx`, `uvx`) on the API host. Off, such blocks fail validation with E042 and **Browse tools** returns 403. The API image contains `uv` but no Node.js runtime for `npx` outside `/opt/mastra`. |

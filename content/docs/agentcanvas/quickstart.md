@@ -45,8 +45,8 @@ Everything in it can be left empty. `WEB_PORT=7777` is the default; `AGENTCANVAS
 ## 4. Pull the images and start
 
 ```bash
-API_IMAGE=registry.ownstack.example/agentcanvas/api:0.28.1 \
-WEB_IMAGE=registry.ownstack.example/agentcanvas/web:0.28.1 \
+API_IMAGE=registry.ownstack.example/agentcanvas/api:0.32.3 \
+WEB_IMAGE=registry.ownstack.example/agentcanvas/web:0.32.3 \
 docker compose -f infra/compose.local.yml --env-file infra/.env.local up -d --wait
 ```
 
