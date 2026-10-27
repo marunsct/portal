@@ -233,6 +233,25 @@ export function liveSession(token: string | undefined | null): DemoSession | nul
   return session;
 }
 
+/**
+ * Drop sessions that have expired (and the "ended" markers that only cancelled them), so the log
+ * does not grow without bound. Run at start-up; live sessions and their markers are kept.
+ */
+export function compactSessions(): number {
+  const file = path.join(dataDir(), SESSIONS_FILE);
+  if (!fs.existsSync(file)) return 0;
+  const now = Math.floor(Date.now() / 1000);
+  const { records } = sessionLog();
+  const liveIds = new Set(records.filter((r) => !r.ended && r.exp > now).map((r) => r.id));
+  const keep = records.filter((r) => liveIds.has(r.id));
+  if (keep.length === records.length) return 0;
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, keep.map((r) => JSON.stringify(r)).join("\n") + (keep.length ? "\n" : ""), { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  logCache = null;
+  return records.length - keep.length;
+}
+
 export function recordSession(s: DemoSession) {
   appendJsonl(SESSIONS_FILE, { id: s.id, product: s.product, iat: s.iat, exp: s.exp });
 }

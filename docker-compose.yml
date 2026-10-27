@@ -33,11 +33,18 @@ services:
       SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
     volumes:
       - portal-data:/data
+    # The portal only ever writes to /data; everything else is read-only and unprivileged.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [edge]
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/demo/status"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3

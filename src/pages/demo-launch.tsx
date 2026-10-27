@@ -7,6 +7,7 @@ import { productById, type ProductId } from "@/src/lib/products";
 import { demo, demoUrl } from "@/site.config";
 import { SessionTimer } from "@/src/ui/SessionTimer";
 import { Island } from "@/src/ui/Island";
+import { CopyButton } from "@/src/ui/CopyButton";
 import styles from "./launch.module.css";
 
 /** Credentials the operator can override per host: the product's own instance decides what works. */
@@ -41,9 +42,10 @@ export const demoLaunchPage: Page = {
         return {
           label: c.label,
           value: active ? (value ?? "not set up on this server yet; please contact us") : "shown once your session starts",
+          copyable: Boolean(active && value),
         };
       }
-      return { label: c.label, value: value ?? c.value };
+      return { label: c.label, value: value ?? c.value, copyable: Boolean(active) };
     }) ?? [];
 
   return (
@@ -103,7 +105,10 @@ export const demoLaunchPage: Page = {
                     {credentials.map((c) => (
                       <div key={c.label}>
                         <dt>{c.label}</dt>
-                        <dd className="mono">{c.value}</dd>
+                        <dd>
+                          <span className="mono">{c.value}</span>
+                          {c.copyable && <Island name="CopyButton" component={CopyButton} props={{ value: c.value, label: c.label.toLowerCase() }} />}
+                        </dd>
                       </div>
                     ))}
                   </dl>

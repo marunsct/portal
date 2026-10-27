@@ -13,7 +13,7 @@ import path from "node:path";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ port = 9333, width = 1280, height = 900, hostRule = `MAP *.${process.env.E2E_DOMAIN ?? "ownstack.test"} 127.0.0.1` } = {}) {
+export async function launch({ port = 9300 + Math.floor(Math.random() * 600), width = 1280, height = 900, hostRule = `MAP *.${process.env.E2E_DOMAIN ?? "ownstack.test"} 127.0.0.1` } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "e2e-profile-"));
   const chrome = spawn(
     "google-chrome",
@@ -21,8 +21,16 @@ export async function launch({ port = 9333, width = 1280, height = 900, hostRule
       `--host-resolver-rules=${hostRule}`,
       // Caddy signs .test names with its own local CA, which Chrome does not know.
       "--ignore-certificate-errors", `--user-data-dir=${profile}`, "about:blank"],
-    { stdio: "ignore" },
+    // Own process group: `google-chrome` is a wrapper script, and killing only it would leak the browser
+    // (and the next run would attach to that stale one, with its old cookies).
+    { stdio: "ignore", detached: true },
   );
+  const killChrome = () => {
+    try {
+      process.kill(-chrome.pid, "SIGKILL");
+    } catch {}
+  };
+  process.on("exit", killChrome);
   let targets;
   for (let i = 0; i < 60; i++) {
     try {
@@ -93,7 +101,7 @@ export async function launch({ port = 9333, width = 1280, height = 900, hostRule
     },
     close() {
       ws.close();
-      chrome.kill();
+      killChrome();
     },
   };
   return page;

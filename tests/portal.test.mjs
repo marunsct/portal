@@ -31,6 +31,18 @@ before(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "portal-test-"));
+  // Seed the sessions log so start-up compaction has something to drop: an expired session, an
+  // ended marker for it, and a live session that its owner already ended (kept until it expires).
+  const t = Math.floor(Date.now() / 1000);
+  fs.writeFileSync(
+    path.join(dataDir, "sessions.jsonl"),
+    [
+      { id: "old1", product: "devflow", iat: t - 9000, exp: t - 6300 },
+      { id: "old1", product: "devflow", iat: 0, exp: 0, ended: true },
+      { id: "live1", product: "devflow", iat: t - 60, exp: t + 2640 },
+      { id: "live1", product: "devflow", iat: 0, exp: 0, ended: true },
+    ].map((r) => JSON.stringify(r)).join("\n") + "\n",
+  );
   proc = spawn("node", ["dist/server.js"], {
     cwd: root,
     env: {
@@ -250,4 +262,10 @@ test("launch page opens the product through the portal, not by a direct link", a
   const html = await (await get("/demo/agentcanvas?started=1", { headers: { cookie: cookieOf(start) } })).text();
   assert.match(html, /href="\/api\/demo\/open\?product=agentcanvas"/);
   assert.doesNotMatch(html, /hydrat/i);
+});
+
+test("start-up compaction drops finished sessions and keeps live ones", () => {
+  const lines = fs.readFileSync(path.join(dataDir, "sessions.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(lines.filter((l) => l.id === "old1").length, 0, "expired session and its marker are gone");
+  assert.equal(lines.filter((l) => l.id === "live1").length, 2, "a live session keeps its record and ended marker");
 });

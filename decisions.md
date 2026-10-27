@@ -24,6 +24,14 @@ Work is committed on the branch `hardening/cycle-1` (not pushed, not merged to `
   Remove it with `docker exec langchain-app-1 python -m app.server.manage disable-user demo`
   if you do not want it there.
 
+- **Two of the three source repositories are private, but the site says "the source of every
+  product is public".** `marunsct/DevFlow` is public; `marunsct/AgentCanvas` and
+  `marunsct/Platform` return 404 to visitors. I changed the product pages so private repos no
+  longer render a dead link (they point to the source-access help article instead), but I did
+  not change the claim in `content/help/source-access.md`, `pricing` and the licensing docs,
+  because that is your licensing position. Either publish the repos before launch or soften
+  those sentences. Flip `repo.public` in `src/lib/products.ts` once a repo is public.
+
 ---
 
 ## 2026-10-28
@@ -100,6 +108,38 @@ secure-context behaviour (Matura's portal needs `crypto.randomUUID`, only availa
 **Decision.** The timer showed the server's clock and time zone on first render, so every live
 session page logged a React hydration error. It now renders the server's time on both sides first
 and switches to the browser's clock after mounting.
+
+### D-2026-10-28-9 Copy buttons on the demo credentials
+Matura's user id is a UUID nobody should retype. Each real credential on the live-session panel
+has a Copy button (a small island; it renders nothing without JavaScript, so there is no dead
+button). Placeholders such as "shown once your session starts" are not copyable.
+
+### D-2026-10-28-10 Container hardening and a dedicated `/healthz`
+The portal container is now read-only (only `/data` and a tmpfs `/tmp` are writable), drops all
+capabilities and cannot gain privileges. Its health check hits a new `/healthz` that touches
+nothing else; before, it called the status endpoint, which probes the three products, so a
+product outage could have flagged the portal itself unhealthy. Shutdown now closes idle
+connections and exits within 8 seconds; an uncaught exception logs and exits so Docker restarts
+a clean process; API calls log one JSON line (method, path, status, ms; no addresses or
+queries); the gateway adds `Strict-Transport-Security` (ignored on plain http).
+**Undo.** Remove the `read_only`/`cap_drop`/`security_opt` lines in `docker-compose.yml`.
+
+### D-2026-10-28-11 The sessions log is compacted at start-up
+`sessions.jsonl` was append-only and re-read on every change, so it would grow forever. At
+start-up the portal now drops expired sessions and their ended markers. Leads and tickets are
+never touched (they are records you may need).
+
+### D-2026-10-28-12 Mobile overflow fixed site-wide
+Fifteen docs and help pages scrolled sideways on phones (long inline `code`, and `1fr` grid
+tracks that refuse to shrink). Inline code now wraps, code blocks scroll within themselves, and
+all single-column grids use `minmax(0, 1fr)`. `scripts/e2e-pages.mjs` re-checks every page at 390
+and 1366 px for overflow, console errors, failed requests and heading structure.
+
+### D-2026-10-28-13 Test tooling bug found and fixed
+`scripts/lib/cdp.mjs` leaked the real Chrome (the `google-chrome` wrapper was killed, not the
+browser), so a later run could silently attach to a stale browser with old cookies. It now runs
+Chrome in its own process group on a random port and kills the group on exit. Earlier passes
+were re-run afterwards.
 
 ---
 

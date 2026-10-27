@@ -8,6 +8,7 @@ import { DemoStatusList } from "@/src/ui/DemoStatus";
 import { SessionTimer } from "@/src/ui/SessionTimer";
 import { HelpBrowser } from "@/src/ui/HelpBrowser";
 import { SupportForm } from "@/src/ui/SupportForm";
+import { CopyButton } from "@/src/ui/CopyButton";
 
 export const islands = {
   Nav,
@@ -16,6 +17,7 @@ export const islands = {
   SessionTimer,
   HelpBrowser,
   SupportForm,
+  CopyButton,
 } as const;
 
 export type IslandName = keyof typeof islands;

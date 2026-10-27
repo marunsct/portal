@@ -24,6 +24,7 @@ import * as demoOpen from "@/src/api/demo-open";
 import * as demoEnter from "@/src/api/demo-enter";
 import * as support from "@/src/api/support";
 import * as seo from "@/src/api/seo";
+import * as healthz from "@/src/api/healthz";
 
 export const routes: Route[] = [
   page("/", homePage),
@@ -52,6 +53,7 @@ export const routes: Route[] = [
   api("/api/demo/open", { GET: demoOpen.GET }),
   api("/api/demo/enter", { GET: demoEnter.GET }),
   api("/api/support", { POST: support.POST }),
+  api("/healthz", { GET: healthz.GET, HEAD: healthz.GET }),
   api("/sitemap.xml", { GET: seo.sitemap }),
   api("/robots.txt", { GET: seo.robots }),
 ];

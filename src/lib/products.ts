@@ -18,7 +18,8 @@ export interface Product {
   audience: string;
   status: "early access" | "beta" | "general availability";
   version: string;
-  repo: { url: string; branch: string };
+  /** `public: false` while the repository is private: the site then links to the source-access page instead of a 404. */
+  repo: { url: string; branch: string; public: boolean };
   licence: string;
   port: number; // user-facing container port
   demoHostKey: "devflow" | "agentcanvas" | "matura";
@@ -64,7 +65,7 @@ export const products: Product[] = [
       "Technical founders and product owners who want a verified codebase from a specification, and platform teams that cannot send code to a hosted coding agent.",
     status: "early access",
     version: "harness-hardening-session",
-    repo: { url: "https://github.com/marunsct/DevFlow", branch: "harness-hardening-session" },
+    repo: { url: "https://github.com/marunsct/DevFlow", branch: "harness-hardening-session", public: true },
     licence: "Fair Core License (FCL-1.0-ALv2); each release becomes Apache-2.0 after two years",
     port: 8000,
     demoHostKey: "devflow",
@@ -186,7 +187,7 @@ export const products: Product[] = [
       "Builders and small teams who want to design agents visually but refuse to be locked into a proprietary engine, and teams that need evaluation and governance before an agent reaches production.",
     status: "beta",
     version: "0.28.1",
-    repo: { url: "https://github.com/marunsct/AgentCanvas", branch: "main" },
+    repo: { url: "https://github.com/marunsct/AgentCanvas", branch: "main", public: false },
     licence: "Fair Core License (FCL-1.0-ALv2); each release becomes Apache-2.0 after two years",
     port: 7777,
     demoHostKey: "agentcanvas",
@@ -284,7 +285,7 @@ export const products: Product[] = [
       "Independent developers and small teams with a working application who need to pass enterprise procurement, and AI products that must treat agents as governed, revocable identities.",
     status: "early access",
     version: "0.1 (M6)",
-    repo: { url: "https://github.com/marunsct/Platform", branch: "main" },
+    repo: { url: "https://github.com/marunsct/Platform", branch: "main", public: false },
     licence: "Apache-2.0 core, SDKs and conformance CLI; commercial enterprise pack",
     port: 6001,
     demoHostKey: "matura",

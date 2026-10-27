@@ -144,8 +144,17 @@ export const productPage: Page = {
             <p className="kicker">Specifications</p>
             <h2>Under the hood.</h2>
             <p className="muted" style={{ marginTop: 16 }}>
-              Source: <a href={p.repo.url} rel="noopener">{p.repo.url.replace("https://", "")}</a>, branch{" "}
-              <span className="mono">{p.repo.branch}</span>. Licence: {p.licence}.
+              {p.repo.public ? (
+                <>
+                  Source: <a href={p.repo.url} rel="noopener">{p.repo.url.replace("https://", "")}</a>, branch{" "}
+                  <span className="mono">{p.repo.branch}</span>.
+                </>
+              ) : (
+                <>
+                  Source: <Link href="/help/source-access">how source access works</Link>.
+                </>
+              )}{" "}
+              Licence: {p.licence}.
             </p>
           </div>
           <div className="rows">

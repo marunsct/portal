@@ -28,5 +28,5 @@ USER node
 EXPOSE 3000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:3000/api/demo/status >/dev/null || exit 1
+  CMD curl -fsS http://127.0.0.1:3000/healthz >/dev/null || exit 1
 CMD ["node", "dist/server.js"]
