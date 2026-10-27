@@ -262,7 +262,7 @@ resolve to 127.0.0.1: `http://www.localhost`, `http://devflow.demo.localhost`, e
                  └───────────┬───────────────────────┬──────────────────┘
                              │                       │
                    ┌─────────▼────────┐    ┌─────────▼──────────────────────────┐
-                   │ portal (Next.js) │    │ products (your docker containers)   │
+                   │ portal (React)   │    │ products (your docker containers)   │
                    │ pages, docs,     │    │ devflow:8000  canvas:7777  matura:6001│
                    │ demo sessions,   │    │ (host ports, or the optional        │
                    │ support tickets  │    │  docker-compose.products.yml stack) │
