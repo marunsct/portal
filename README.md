@@ -47,7 +47,7 @@ scripts/products.sh up           # clones the three repos and runs their compose
 scripts/products.sh status
 ```
 
-`npm test` builds and runs the regression suite (routes, links, content, security, demo lifecycle and gate). With the stack up and the products running, `npm run e2e` drives a real Chrome through the gate, every demo, each product's sign-in and every page at phone and desktop widths; `npm run drift` checks the website against the product repositories on this machine (versions, ports, documented variables). `node scripts/e2e-gate.mjs` drives a real Chrome through the demo gate (setup in the script header).
+`npm test` builds and runs the regression suite (routes, links, content, security, demo lifecycle and gate). With the stack up and the products running, `npm run e2e` drives a real Chrome through the gate, every demo, each product's sign-in and every page at phone and desktop widths; `npm run drift` checks the website against the product repositories on this machine (versions, ports, documented variables). `npm run tickets` lists support tickets from the running portal. GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, tests and an image build on every push. `node scripts/e2e-gate.mjs` drives a real Chrome through the demo gate (setup in the script header).
 
 To develop the portal itself without Docker: `npm install`, then `npm run build && npm start`
 (Node 22; `npm run dev` rebuilds on change). The stack is deliberately small: React rendered

@@ -1,9 +1,9 @@
 import { redirect } from "@/src/server/respond";
-import { clearCookieHeader, endSession, readCookie, verifyToken } from "@/src/lib/demo";
+import { clearCookieHeader, endSession, readCookie, liveSession } from "@/src/lib/demo";
 
 /** POST /api/demo/end — ends the visitor's current demo session and clears the cookie. */
 export async function POST(req: Request) {
-  const session = verifyToken(readCookie(req.headers.get("cookie")));
+  const session = liveSession(readCookie(req.headers.get("cookie")));
   if (session) endSession(session.id, session.product);
   const url = new URL("/demo/ended", req.url);
   url.searchParams.set("reason", "ended");

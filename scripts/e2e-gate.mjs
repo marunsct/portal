@@ -58,6 +58,24 @@ if (!sharedCookie) {
 
 r = await page.go(`${www}/demo/agentcanvas`);
 check("timer island renders", /\d+:\d\d|minute/i.test(r.text), r.text);
+// Expiry warning: move this page's clock to four minutes before the end, as if time had passed.
+{
+  const exp = await page.evalJs(`JSON.parse(document.querySelector('[data-island="SessionTimer"]').dataset.props).exp`);
+  const shift = await page.evalJs(`${exp} * 1000 - Date.now() - 4 * 60000`);
+  const { result } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const n = Date.now.bind(Date); Date.now = () => n() + ${shift}; })()` });
+  r = await page.go(`${www}/demo/agentcanvas`, 2500);
+  const text = () => page.evalJs(`document.querySelector('[role="status"]')?.innerText ?? ''`);
+  check("a warning appears in the last five minutes, with an add-time button", /ends in \d+ minutes?/.test(await text()) && /Add \d+ minutes/.test(await text()), await text());
+  if (process.env.SHOT_DIR) await page.shot(`${process.env.SHOT_DIR}/gate-expiry-warning.png`);
+  check("the clock itself is not a live region", (await page.evalJs(`document.querySelectorAll('[aria-live]').length`)) === 1);
+  await page.clickText("button", "^add \\d+ minutes");
+  await sleep(1200);
+  const left = await page.evalJs(`(() => { const m = /(\\d\\d):(\\d\\d)/.exec(document.body.innerText); return m ? Number(m[1]) : -1; })()`);
+  check("adding time moves the end and clears the warning", left >= 15 && !/ends in/.test(await text()), `minutes left ${left}: ${await text()}`);
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+  r = await page.go(`${www}/demo/agentcanvas`, 1500);
+  check("the extension survives a reload and is not offered twice", /Session active/.test(r.text) && !(await page.evalJs(`!!document.querySelector('[role="status"] button')`)), r.text.slice(0, 120));
+}
 await click('form[action="/api/demo/end"] button');
 await sleep(1800);
 r = await page.state();

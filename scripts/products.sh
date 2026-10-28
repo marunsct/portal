@@ -11,6 +11,11 @@
 # Repositories are checked out under scripts/products/ (git-ignored). Override with
 # PRODUCTS_DIR. Branches and demo settings are at the top of this file.
 #
+# Everything here runs under its own compose project names (ownstack-demo-*), so it never touches
+# a development copy of the same product on the same machine, even when the repository's compose
+# file declares a project name of its own (Matura and AgentCanvas do). `reset` deletes volumes and
+# therefore asks for CONFIRM_RESET=yes. See docs/OPERATIONS.md ("Dedicated demo instances").
+#
 # Requirements: git, docker with compose v2, ~40 GB disk, and a model server reachable
 # from containers at $MODEL_BASE_URL (default: LM Studio on the host, port 1234).
 
@@ -39,6 +44,11 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 DEVFLOW_DEMO_PASSWORD="${DEVFLOW_DEMO_PASSWORD:-}"
 AGENTCANVAS_FRAMEWORKS="${AGENTCANVAS_FRAMEWORKS:-none}"   # "all" for every framework (several GB)
+
+# Compose project names owned by this script.
+P_DEVFLOW="${DEMO_PROJECT_PREFIX:-ownstack-demo}-devflow"
+P_AGENTCANVAS="${DEMO_PROJECT_PREFIX:-ownstack-demo}-agentcanvas"
+P_MATURA="${DEMO_PROJECT_PREFIX:-ownstack-demo}-matura"
 
 log() { printf '\033[1;34m▸\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
@@ -95,19 +105,19 @@ devflow_env() {
 }
 devflow_up() {
   devflow_env
-  ( cd "$PRODUCTS_DIR/devflow" && docker compose up -d --build --wait )
+  ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" up -d --build --wait )
   devflow_demo_user
 }
 devflow_demo_user() {
   [[ -n "$DEVFLOW_DEMO_PASSWORD" ]] || { log "DEVFLOW_DEMO_PASSWORD not set in portal .env; skipping demo user"; return; }
-  ( cd "$PRODUCTS_DIR/devflow" && docker compose exec -T app \
+  ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" exec -T app \
       python -m app.server.manage create-user demo --password "$DEVFLOW_DEMO_PASSWORD" --role operator ) \
-    || ( cd "$PRODUCTS_DIR/devflow" && docker compose exec -T app \
+    || ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" exec -T app \
       python -m app.server.manage reset-password demo --password "$DEVFLOW_DEMO_PASSWORD" ) || true
 }
-devflow_down()  { ( cd "$PRODUCTS_DIR/devflow" && docker compose down ); }
+devflow_down()  { ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" down ); }
 devflow_reset() {
-  ( cd "$PRODUCTS_DIR/devflow" && docker compose down -v && rm -rf ./data/postgres )
+  ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" down -v && rm -rf ./data/postgres )
   devflow_up
 }
 
@@ -116,14 +126,14 @@ agentcanvas_up() {
   ( cd "$PRODUCTS_DIR/agentcanvas" && \
     WEB_BIND=0.0.0.0 WEB_PORT=7777 FRAMEWORKS="$AGENTCANVAS_FRAMEWORKS" \
     AGENTCANVAS_LOCAL_MODELS_HOST=host.docker.internal \
-    docker compose -f infra/compose.local.yml up -d --build --wait )
+    docker compose -p "$P_AGENTCANVAS" -f infra/compose.local.yml up -d --build --wait )
 }
-agentcanvas_down()  { ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -f infra/compose.local.yml down ); }
-agentcanvas_reset() { ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -f infra/compose.local.yml down -v ); agentcanvas_up; }
+agentcanvas_down()  { ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -p "$P_AGENTCANVAS" -f infra/compose.local.yml down ); }
+agentcanvas_reset() { ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -p "$P_AGENTCANVAS" -f infra/compose.local.yml down -v ); agentcanvas_up; }
 
 # ---- Matura ----------------------------------------------------------------------
 matura_up() {
-  ( cd "$PRODUCTS_DIR/matura" && docker compose -f deploy/compose/compose.yaml up -d --build --wait )
+  ( cd "$PRODUCTS_DIR/matura" && docker compose -p "$P_MATURA" -f deploy/compose/compose.yaml up -d --build --wait )
   matura_demo_tenant
 }
 matura_demo_tenant() {
@@ -135,13 +145,15 @@ matura_demo_tenant() {
     -H "Content-Type: application/json" \
     -d '{"slug":"demo","name":"Demo Tenant"}' >/dev/null 2>&1 || true
 }
-matura_down()  { ( cd "$PRODUCTS_DIR/matura" && docker compose -f deploy/compose/compose.yaml down ); }
-matura_reset() { ( cd "$PRODUCTS_DIR/matura" && docker compose -f deploy/compose/compose.yaml down -v ); matura_up; }
+matura_down()  { ( cd "$PRODUCTS_DIR/matura" && docker compose -p "$P_MATURA" -f deploy/compose/compose.yaml down ); }
+matura_reset() { ( cd "$PRODUCTS_DIR/matura" && docker compose -p "$P_MATURA" -f deploy/compose/compose.yaml down -v ); matura_up; }
 
 # ---- commands -------------------------------------------------------------------
 cmd_up()     { need docker; cmd_clone; devflow_up; agentcanvas_up; matura_up; cmd_status; }
 cmd_down()   { devflow_down || true; agentcanvas_down || true; matura_down || true; }
-cmd_reset()  { log "resetting demo data"; devflow_reset; agentcanvas_reset; matura_reset; cmd_status; }
+cmd_reset()  {
+  [[ "${CONFIRM_RESET:-}" == "yes" ]] || die "reset deletes the volumes of the compose projects $P_DEVFLOW, $P_AGENTCANVAS and $P_MATURA. Re-run with CONFIRM_RESET=yes if that is what you want."
+  log "resetting demo data"; devflow_reset; agentcanvas_reset; matura_reset; cmd_status; }
 cmd_status() {
   printf '%-12s %s\n' devflow     "$(curl -fsS -m 3 http://localhost:8000/api/health >/dev/null 2>&1 && echo up || echo down)"
   printf '%-12s %s\n' agentcanvas "$(curl -fsS -m 3 http://localhost:7777/ >/dev/null 2>&1 && echo up || echo down)"
@@ -149,9 +161,9 @@ cmd_status() {
 }
 cmd_logs() {
   case "${1:-}" in
-    devflow)     ( cd "$PRODUCTS_DIR/devflow" && docker compose logs -f --tail=200 ) ;;
-    agentcanvas) ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -f infra/compose.local.yml logs -f --tail=200 ) ;;
-    matura)      ( cd "$PRODUCTS_DIR/matura" && docker compose -f deploy/compose/compose.yaml logs -f --tail=200 ) ;;
+    devflow)     ( cd "$PRODUCTS_DIR/devflow" && docker compose -p "$P_DEVFLOW" logs -f --tail=200 ) ;;
+    agentcanvas) ( cd "$PRODUCTS_DIR/agentcanvas" && docker compose -p "$P_AGENTCANVAS" -f infra/compose.local.yml logs -f --tail=200 ) ;;
+    matura)      ( cd "$PRODUCTS_DIR/matura" && docker compose -p "$P_MATURA" -f deploy/compose/compose.yaml logs -f --tail=200 ) ;;
     *) die "logs <devflow|agentcanvas|matura>" ;;
   esac
 }
@@ -163,5 +175,5 @@ case "${1:-}" in
   reset)  cmd_reset ;;
   status) cmd_status ;;
   logs)   shift; cmd_logs "$@" ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac

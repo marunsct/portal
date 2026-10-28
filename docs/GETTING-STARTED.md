@@ -243,7 +243,7 @@ finished result; it survives until the next reset.
 ```bash
 scripts/products.sh logs devflow      # or agentcanvas, matura
 scripts/products.sh down              # stop all three, keep data
-scripts/products.sh reset             # wipe demo data and start fresh
+CONFIRM_RESET=yes scripts/products.sh reset   # wipe the demo copies (ownstack-demo-* projects) and start fresh
 docker compose logs -f portal gateway
 ```
 
@@ -351,9 +351,9 @@ Then walk through §3.4 on the real domain, from a phone as well as a laptop.
 | Update the portal | `git pull && docker compose up -d --build` |
 | Update the products | `scripts/products.sh up` (re-fetches the branches) |
 | Back up leads and tickets | `docker compose cp portal:/data ./backup-$(date +%F)` |
-| Read support tickets | `docker compose exec portal cat /data/tickets.jsonl` |
+| Read support tickets | `npm run tickets` (one line each), `npm run tickets -- <id>` for one in full |
 | Rotate the demo secret | change `DEMO_SESSION_SECRET`, `docker compose up -d` (ends all live sessions) |
-| Nightly reset | the cron file from §4.4, or `scripts/products.sh reset` by hand |
+| Nightly reset | the cron file from §4.4, or `CONFIRM_RESET=yes scripts/products.sh reset` by hand |
 
 More in [`OPERATIONS.md`](OPERATIONS.md): wildcard certificates, products on another
 machine, self-hosting the fonts, adding a product.

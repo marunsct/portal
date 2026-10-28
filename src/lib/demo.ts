@@ -19,6 +19,8 @@ export interface DemoSession {
   product: ProductId;
   iat: number; // seconds
   exp: number; // seconds
+  /** Set on sessions read back through liveSession(); never part of the signed cookie. */
+  extended?: boolean;
 }
 
 function secret(): string {
@@ -50,7 +52,8 @@ export function issueSession(product: ProductId, minutes = demo.sessionMinutes):
   return { session, token: `${payload}.${sign(payload)}` };
 }
 
-export function verifyToken(token: string | undefined | null): DemoSession | null {
+/** The session a genuine cookie carries, whether or not it has since expired. */
+function parseToken(token: string | undefined | null): DemoSession | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
@@ -60,11 +63,16 @@ export function verifyToken(token: string | undefined | null): DemoSession | nul
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as DemoSession;
-    if (typeof session.exp !== "number" || session.exp * 1000 < Date.now()) return null;
-    return session;
+    if (typeof session.exp !== "number" || typeof session.id !== "string") return null;
+    return { id: session.id, product: session.product, iat: session.iat, exp: session.exp };
   } catch {
     return null;
   }
+}
+
+export function verifyToken(token: string | undefined | null): DemoSession | null {
+  const session = parseToken(token);
+  return session && session.exp * 1000 >= Date.now() ? session : null;
 }
 
 /**
@@ -110,7 +118,7 @@ export function redeemEnterToken(token: string | null | undefined, host: string)
     const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as EnterPayload;
     if (p.exp * 1000 < Date.now() || p.host !== host.split(":")[0].toLowerCase()) return null;
     if (sessionLog().ended.has(p.sid)) return null;
-    const rec = sessionLog().records.find((r) => r.id === p.sid && !r.ended);
+    const rec = latestRecord(p.sid);
     if (!rec || rec.exp * 1000 < Date.now() || rec.product !== p.product) return null;
     return { id: rec.id, product: rec.product, iat: rec.iat, exp: rec.exp };
   } catch {
@@ -120,7 +128,7 @@ export function redeemEnterToken(token: string | null | undefined, host: string)
 
 /** The signed session cookie value for an existing session (used by the handoff). */
 export function tokenForSession(s: DemoSession): string {
-  const payload = b64url(JSON.stringify(s));
+  const payload = b64url(JSON.stringify({ id: s.id, product: s.product, iat: s.iat, exp: s.exp }));
   return `${payload}.${sign(payload)}`;
 }
 
@@ -159,7 +167,8 @@ export function cookieHeader(token: string, expSeconds: number): string {
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    `Expires=${new Date(expSeconds * 1000).toUTCString()}`,
+    // The cookie outlives the base session by the extension allowance; the sessions log decides validity.
+    `Expires=${new Date((expSeconds + demo.extendMinutes * 60) * 1000).toUTCString()}`,
   ];
   const domain = cookieDomain();
   if (domain) attrs.push(`Domain=${domain}`);
@@ -191,6 +200,7 @@ interface SessionRecord {
   iat: number;
   exp: number;
   ended?: boolean;
+  extended?: boolean;
 }
 
 const SESSIONS_FILE = "sessions.jsonl";
@@ -226,11 +236,41 @@ export function activeSessions(product?: ProductId): SessionRecord[] {
   return [...live.values()];
 }
 
-/** A cookie is only honoured while its session has not been ended by the visitor. */
+/** The newest live record of a session: an extension appends a record with a later `exp`. */
+function latestRecord(id: string): SessionRecord | undefined {
+  const { records, ended } = sessionLog();
+  if (ended.has(id)) return undefined;
+  for (let i = records.length - 1; i >= 0; i--) if (records[i].id === id && !records[i].ended) return records[i];
+  return undefined;
+}
+
+/**
+ * A cookie is honoured while its session is in the log, unexpired and not ended by the visitor.
+ * The log's `exp` wins over the cookie's, so an extension takes effect on every host at once.
+ */
 export function liveSession(token: string | undefined | null): DemoSession | null {
-  const session = verifyToken(token);
+  const session = parseToken(token);
   if (!session || sessionLog().ended.has(session.id)) return null;
-  return session;
+  const rec = latestRecord(session.id);
+  const exp = rec ? rec.exp : session.exp;
+  if (exp * 1000 <= Date.now()) return null;
+  const extended = sessionLog().records.some((r) => r.id === session.id && r.extended);
+  return { ...session, exp, extended };
+}
+
+/**
+ * Add `demo.extendMinutes` to a live session, once. Refused when extensions are off, when the
+ * session already had its one, or when the product is full (so a waiting visitor gets the seat).
+ */
+export function extendSession(s: DemoSession): { ok: true; exp: number } | { ok: false; reason: "off" | "used" | "full" | "gone" } {
+  if (demo.extendMinutes <= 0) return { ok: false, reason: "off" };
+  const last = latestRecord(s.id);
+  if (!last || last.exp * 1000 <= Date.now()) return { ok: false, reason: "gone" };
+  if (sessionLog().records.some((r) => r.id === s.id && r.extended)) return { ok: false, reason: "used" };
+  if (capacity(s.product).available === 0) return { ok: false, reason: "full" };
+  const exp = last.exp + demo.extendMinutes * 60;
+  appendJsonl(SESSIONS_FILE, { id: s.id, product: s.product, iat: last.iat, exp, extended: true });
+  return { ok: true, exp };
 }
 
 /**

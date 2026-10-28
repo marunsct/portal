@@ -21,7 +21,7 @@ named users and the plan stated in the order form.
 - Serve your own customers and tenants with it without limit; end users are not counted.
 - Make copies for backup and for air-gapped installation.
 - Modify configuration, templates, stack packs, prompts and plugins provided for that purpose.
-- Read, build and audit the source code, which is published under the licences listed in the help centre.
+- Read, build and audit the source code, which is made available under the licences listed in the help centre.
 
 ## 3. What you may not do
 
@@ -69,10 +69,11 @@ property, or liability that cannot be limited by law.
 
 ## 10. Escrow and source access
 
-The source code of each product is published: DevFlow and AgentCanvas under the Fair
+The source code of each product is made available for review (DevFlow publicly; AgentCanvas and Matura
+on request until their repositories are published): DevFlow and AgentCanvas under the Fair
 Core License (FCL-1.0-ALv2), converting to Apache-2.0 two years after each release, and
 Matura's core under Apache-2.0. This agreement governs the commercial licence keys and
-enterprise features; the public licences govern the source. Where it includes escrow, the
+enterprise features; the source licences govern the source. Where it includes escrow, the
 escrow agreement states the release conditions.
 
 ## 11. Termination

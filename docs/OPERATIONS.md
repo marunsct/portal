@@ -43,10 +43,11 @@ certificates are fine for four demo hosts; wildcard only matters if you add many
 | `DEMO_SCHEME` | `https` |
 | `DEMO_SESSION_SECRET` | `openssl rand -hex 32`; rotating it ends every live session |
 | `DEMO_SESSION_MINUTES` / `DEMO_MAX_CONCURRENT` | 45 / 5 to start; watch `/api/demo/status` |
+| `DEMO_EXTEND_MINUTES` | 15; one extension per session, offered in the last five minutes, refused while the product is full. `0` turns it off |
 | `DEMO_REQUIRE_EMAIL` | `false` until you want leads; `true` adds the form to launch pages |
 | `DEVFLOW_DEMO_PASSWORD` | the demo operator's password; `scripts/products.sh up` creates the user |
 | `*_UPSTREAM` | where the products listen, as seen from the gateway container |
-| `SUPPORT_WEBHOOK_URL` | optional; a Slack incoming webhook is the quickest way to see tickets |
+| `SUPPORT_WEBHOOK_URL` | optional; a Slack incoming webhook is the quickest way to see tickets. A failed delivery is logged with the ticket id and the ticket stays in `tickets.jsonl`; list them with `npm run tickets` |
 
 Company name, emails, prices, plan text and demo-host labels live in `site.config.ts`
 (rebuild the image after changing it).
@@ -132,7 +133,37 @@ visitor's IP rather than the gateway's. Keep those ports closed to the internet.
   entry), add `content/docs/<id>/` pages, and extend `src/api/demo-status.ts`
   with its health path.
 
-## 12. Known rough edges
+## 12. Dedicated demo instances
+
+The hosted demos must run on copies that exist only for visitors, never on the instances you
+develop against. Visitors can create data, and the nightly reset deletes it, and Matura's demo
+runs with development authentication (anyone can act as any user).
+
+- `scripts/products.sh` already does this: it clones the repositories under `scripts/products/`
+  and runs them as the compose projects `ownstack-demo-devflow`, `-agentcanvas` and `-matura`
+  (`-p` overrides the `name:` the product compose files declare, which would otherwise be the
+  same as a development stack's). `reset` refuses to run without `CONFIRM_RESET=yes`.
+- The product compose files publish fixed host ports (8000, 7777, 6001-6006). Run the demo
+  copies on a separate host (the intended setup), or stop the development stacks first. If a
+  port is taken the demo copy fails to start; it does not replace the other stack.
+- The DevFlow `demo` operator and the Matura "Demo Tenant" are created by the script on those
+  copies. On a machine with a development DevFlow, creating that account there is a choice, not
+  a requirement: see `decisions.md`.
+- Before pointing a public gateway at any Matura, check that it holds nothing real.
+
+## 13. Before the site goes public
+
+- [ ] Tag and push the product releases the site documents (`npm run drift` compares the
+      portal against the repositories; the AgentCanvas version and docs follow its CHANGELOG).
+- [ ] Make the repositories public, or keep the "available on request" wording in
+      `content/help/source-access.md`, `src/pages/pricing.tsx` and `content/legal/eula.md`.
+      Set `repo.public` in `src/lib/products.ts` for each repository that is published.
+- [ ] Demo copies on their own host or project names, with `CONFIRM_RESET=yes` in the cron file.
+- [ ] `DEMO_SESSION_SECRET`, `ACME_EMAIL`, real emails in `site.config.ts`, `DEMO_SCHEME=https`.
+- [ ] `SUPPORT_WEBHOOK_URL` set and tested with one real ticket (`npm run tickets` lists them).
+- [ ] `npm test`, `npm run drift` and `npm run e2e` pass on the release commit.
+
+## 14. Known rough edges
 
 - The products do not yet verify licence files; the portal's licensing pages describe the
   intended mechanism and the changelog will mark the release that enables it.

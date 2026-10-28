@@ -78,7 +78,8 @@ technical contacts on the licence.
 
 ## Source access
 
-- **DevFlow and AgentCanvas** are published under the Fair Core License (FCL-1.0-ALv2).
+- **Availability:** DevFlow's repository is public. AgentCanvas and Matura are available for review on request until their repositories are published.
+- **DevFlow and AgentCanvas** are licensed under the Fair Core License (FCL-1.0-ALv2).
   Internal use is free; a licence key unlocks the enterprise features; offering the product
   as a competing service is not allowed. Each release converts to Apache-2.0 two years after
   it ships.

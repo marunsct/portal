@@ -35,6 +35,8 @@ export const demo = {
   zone: env.DEMO_ZONE ?? `demo.${company.domain}`,
   scheme: env.DEMO_SCHEME ?? "https",
   sessionMinutes: Number(env.DEMO_SESSION_MINUTES ?? 45),
+  /** One extension per session, in minutes; 0 turns the "add time" button off. */
+  extendMinutes: Number(env.DEMO_EXTEND_MINUTES ?? 15),
   maxConcurrent: Number(env.DEMO_MAX_CONCURRENT ?? 5),
   requireEmail: (env.DEMO_REQUIRE_EMAIL ?? "false") === "true",
   cookieName: "ownstack_demo",

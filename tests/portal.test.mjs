@@ -7,12 +7,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import http from "node:http";
 import matter from "gray-matter";
 
 const root = path.resolve(import.meta.dirname, "..");
 let proc;
 let base;
 let dataDir;
+let hook; // stub support webhook
+const hookCalls = [];
 
 const freePort = () =>
   new Promise((resolve) => {
@@ -28,6 +31,18 @@ const form = (o) => new URLSearchParams(o);
 const cookieOf = (res) => res.headers.getSetCookie().find((c) => c.startsWith("ownstack_demo="))?.split(";")[0];
 
 before(async () => {
+  // A stand-in for SUPPORT_WEBHOOK_URL: records what it gets, and answers 500 to subjects containing FAIL.
+  hook = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const payload = JSON.parse(body);
+      hookCalls.push(payload);
+      res.statusCode = payload.subject.includes("FAIL") ? 500 : 200;
+      res.end();
+    });
+  });
+  await new Promise((r) => hook.listen(0, "127.0.0.1", r));
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "portal-test-"));
@@ -55,6 +70,7 @@ before(async () => {
       PUBLIC_DOMAIN: "localhost",
       DEMO_ZONE: "demo.localhost",
       DEMO_MAX_CONCURRENT: "2",
+      SUPPORT_WEBHOOK_URL: `http://127.0.0.1:${hook.address().port}/`,
       // Nothing listens here, so every product reads as offline.
       DEVFLOW_UPSTREAM: "http://127.0.0.1:9",
       AGENTCANVAS_UPSTREAM: "http://127.0.0.1:9",
@@ -70,6 +86,7 @@ before(async () => {
 
 after(() => {
   proc?.kill();
+  hook?.close();
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
@@ -173,6 +190,19 @@ test("support ticket is stored", async () => {
   assert.equal(res.status, 200);
   const { ticket } = await res.json();
   assert.match(ticket, /^OS-\d{8}-[A-Z0-9]{4}$/);
+  assert.match(fs.readFileSync(path.join(dataDir, "tickets.jsonl"), "utf8"), new RegExp(ticket));
+  const sent = hookCalls.find((c) => c.record.ticket === ticket);
+  assert.ok(sent, "ticket was forwarded to the webhook");
+  assert.match(sent.text, /Body/);
+});
+
+test("a failing webhook does not lose or fail the ticket", async () => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ name: "Test", email: "t@example.com", subject: "FAIL please", message: "Body" })) fd.set(k, v);
+  const res = await post("/api/support", fd);
+  assert.equal(res.status, 200);
+  const { ticket } = await res.json();
+  assert.ok(hookCalls.some((c) => c.record.ticket === ticket), "the webhook was tried");
   assert.match(fs.readFileSync(path.join(dataDir, "tickets.jsonl"), "utf8"), new RegExp(ticket));
 });
 
@@ -293,4 +323,46 @@ test("product pages show a real screenshot when one exists", async () => {
   assert.equal(img.status, 200);
   assert.equal(img.headers.get("content-type"), "image/webp");
   await img.arrayBuffer();
+});
+
+test("a session can be extended once, and not while the product is full", async () => {
+  const verify = (cookie) =>
+    get("/api/demo/verify", { headers: { "x-forwarded-host": "devflow.demo.localhost", "x-forwarded-uri": "/", accept: "text/html", cookie } });
+  const extend = (cookie) => post("/api/demo/extend", "", cookie ? { headers: { cookie } } : {});
+
+  assert.equal((await extend()).status, 401, "no session, nothing to extend");
+
+  // Free the seats earlier tests left behind.
+  for (const p of ["devflow", "agentcanvas", "matura"]) {
+    const c = cookieOf(await post("/api/demo/start", form({ product: p })));
+    if (c) await post("/api/demo/end", "", { headers: { cookie: c } });
+  }
+  const a = cookieOf(await post("/api/demo/start", form({ product: "devflow" })));
+  assert.ok(a, "session started");
+  const before = Number((await verify(a)).headers.get("x-demo-expires"));
+
+  // A second visitor takes the last seat (the cap is 2): A may not extend.
+  const b = cookieOf(await post("/api/demo/start", form({ product: "devflow" })));
+  const full = await extend(a);
+  assert.equal(full.status, 409);
+  assert.match((await full.json()).error, /Every seat is in use/);
+  await post("/api/demo/end", "", { headers: { cookie: b } });
+
+  const ok = await extend(a);
+  assert.equal(ok.status, 200);
+  const { exp, minutes } = await ok.json();
+  assert.equal(exp, before + minutes * 60);
+  assert.equal(Number((await verify(a)).headers.get("x-demo-expires")), exp, "the gateway sees the new end time");
+
+  const second = await extend(a);
+  assert.equal(second.status, 409);
+  assert.match((await second.json()).error, /already been extended/);
+
+  // The launch page now shows the extended end time and no longer offers more.
+  const html = await (await get("/demo/devflow", { headers: { cookie: a } })).text();
+  assert.match(html, new RegExp(`&quot;exp&quot;:${exp}`));
+  assert.match(html, /&quot;extended&quot;:true/);
+
+  await post("/api/demo/end", "", { headers: { cookie: a } });
+  assert.equal((await extend(a)).status, 401, "an ended session cannot be extended");
 });

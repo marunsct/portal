@@ -1,7 +1,8 @@
 // Compares what the website says with the product repositories on this machine, and fails when
 // they have moved apart. These products ship almost daily; run this before publishing content.
 //
-//   node scripts/check-drift.mjs
+//   node scripts/check-drift.mjs            skips (exit 0) when none of the repositories is present, as in CI
+//   node scripts/check-drift.mjs --strict   a missing repository is a failure
 //   AGENTCANVAS_REPO=… MATURA_REPO=… DEVFLOW_REPO=… node scripts/check-drift.mjs
 //
 // Checks: latest released version vs the catalogue and the changelog page; default ports vs the
@@ -18,6 +19,10 @@ const repos = {
   matura: process.env.MATURA_REPO ?? path.join(home, "Platform"),
   devflow: process.env.DEVFLOW_REPO ?? path.join(home, "langchain"),
 };
+if (!process.argv.includes("--strict") && !Object.values(repos).some((d) => fs.existsSync(d))) {
+  console.log("none of the product repositories is present on this machine; drift check skipped (use --strict to fail instead)");
+  process.exit(0);
+}
 const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "");
 const catalogue = read(path.join(root, "src/lib/products.ts"));
 const findings = [];

@@ -20,6 +20,7 @@ import * as demoStart from "@/src/api/demo-start";
 import * as demoVerify from "@/src/api/demo-verify";
 import * as demoStatus from "@/src/api/demo-status";
 import * as demoEnd from "@/src/api/demo-end";
+import * as demoExtend from "@/src/api/demo-extend";
 import * as demoOpen from "@/src/api/demo-open";
 import * as demoEnter from "@/src/api/demo-enter";
 import * as support from "@/src/api/support";
@@ -50,6 +51,7 @@ export const routes: Route[] = [
   api("/api/demo/verify", { GET: demoVerify.GET, HEAD: demoVerify.GET }),
   api("/api/demo/status", { GET: demoStatus.GET }),
   api("/api/demo/end", { POST: demoEnd.POST }),
+  api("/api/demo/extend", { POST: demoExtend.POST }),
   api("/api/demo/open", { GET: demoOpen.GET }),
   api("/api/demo/enter", { GET: demoEnter.GET }),
   api("/api/support", { POST: support.POST }),

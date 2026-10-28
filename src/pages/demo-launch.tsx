@@ -93,7 +93,7 @@ export const demoLaunchPage: Page = {
           <aside className={`stack ${styles.aside}`} style={{ ["--stack-gap" as string]: "1.4rem" }}>
             {active ? (
               <div className={`panel ${styles.sessionPanel}`}>
-                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp, serverNow: Date.now() }} />
+                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp, serverNow: Date.now(), extendMinutes: demo.extendMinutes, extended: Boolean(active.extended) }} />
                 <a href={`/api/demo/open?product=${p.id}`} target="_blank" rel="noopener" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }}>
                   Open {p.name} in a new tab
                 </a>

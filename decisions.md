@@ -12,11 +12,12 @@ Work is committed on the branch `hardening/cycle-1` (not pushed, not merged to `
 
 - **The Matura demo runs in development-auth mode** (`MATURA_AUTH=dev`). Anyone who starts a
   demo can type any user id, tick "Installation operator" and see every organisation on that
-  instance. That is fine for your laptop and for a throwaway demo stack; it is not fine for a
-  public site if the same Matura holds anything real. Recommendation: run a separate,
-  demo-only Matura stack (own database) behind the gateway, wiped nightly by
-  `scripts/products.sh reset`. The launch page already tells visitors to leave "operator"
-  unticked, but that is advice, not enforcement.
+  instance. Fine on your laptop; not fine for a public site if that Matura holds anything real.
+  **Still open, and mitigated in tooling (D-2026-10-28-21):** `scripts/products.sh` now only ever
+  runs its own `ownstack-demo-*` copies, so a demo-only Matura on a separate host is a matter of
+  running that script there. I did not start such a copy on this machine (the product compose
+  files bind fixed host ports your dev stacks already use). Until you have a demo host, keep the
+  gateway on localhost.
 - **Port 8080 on this machine is a Tomcat**, and Keycloak's `8180` and your old `8989` setting
   point at nothing. The portal now targets Matura's real ports (6001/6002). If you intended a
   different host mapping for Matura, change `MATURA_UPSTREAM` in `.env`.
@@ -24,17 +25,87 @@ Work is committed on the branch `hardening/cycle-1` (not pushed, not merged to `
   Remove it with `docker exec langchain-app-1 python -m app.server.manage disable-user demo`
   if you do not want it there.
 
-- **Two of the three source repositories are private, but the site says "the source of every
-  product is public".** `marunsct/DevFlow` is public; `marunsct/AgentCanvas` and
-  `marunsct/Platform` return 404 to visitors. I changed the product pages so private repos no
-  longer render a dead link (they point to the source-access help article instead), but I did
-  not change the claim in `content/help/source-access.md`, `pricing` and the licensing docs,
-  because that is your licensing position. Either publish the repos before launch or soften
-  those sentences. Flip `repo.public` in `src/lib/products.ts` once a repo is public.
+- **Source availability wording (D-2026-10-28-20).** I changed "the source of every product is
+  public" to what is true today: DevFlow is public; AgentCanvas and Matura are available for
+  review **on request**. That promises your security-review buyers read access, so confirm you
+  want to offer it (the old copy implied it anyway). If you publish the repos, flip
+  `repo.public` in `src/lib/products.ts` and shorten the wording in the three places listed in
+  the entry.
+- **AgentCanvas 0.32.3 is documented but you said its tags are not pushed.** I kept the content
+  and added a "tag and push before launch" line to the new pre-launch checklist
+  (`docs/OPERATIONS.md` section 13). If you cannot tag before launch, revert only the version
+  number in `src/lib/products.ts` and `content/changelog/agentcanvas.md`.
 
 ---
 
 ## 2026-10-28
+
+### D-2026-10-28-17 Demo sessions can be extended once, and warn before they end
+**Decision.** In the last five minutes the session panel shows a notice ("Your session ends in
+N minutes") and an "Add 15 minutes" button. One extension per session (`DEMO_EXTEND_MINUTES`,
+default 15; `0` switches the button off). The server refuses it while the product is full, so a
+visitor waiting for a seat gets it first; the message says why. The clock is no longer an
+`aria-live` region (it was read out every second); only the notice is announced.
+**How it works.** An extension appends a record with a later `exp` to `sessions.jsonl`. The log,
+not the cookie, now decides when a session ends, so the new time applies on every demo host at
+once. Cookies are issued with an `Expires` 15 minutes beyond the base session for that reason.
+**Alternative.** Silent auto-extend while the visitor is active (needs activity tracking, and
+holds a seat for someone who left a tab open); a longer base session (wastes seats).
+**Undo.** `DEMO_EXTEND_MINUTES=0`. Tests: `npm test` (extend once, refused when full, ended
+sessions cannot extend) and `scripts/e2e-gate.mjs` (warning, extend, reload, in a real Chrome).
+
+### D-2026-10-28-18 Support tickets: forwarding hardened, `npm run tickets` added
+**Decision.** Tickets were already stored in `tickets.jsonl` and forwarded when
+`SUPPORT_WEBHOOK_URL` is set, but a webhook answering 4xx/5xx was treated as success and nobody
+would ever look at the file. Now: a non-2xx answer or a 5 s timeout is logged with the ticket id
+(the ticket is still saved and the visitor still sees success), and `npm run tickets` lists them
+(`-- <id>` for one in full, `-- --leads` for demo leads; `DATA_DIR=...` to read a directory).
+**Why a webhook and not SMTP.** SMTP needs a dependency and your credentials; a webhook works with
+Slack, n8n, Zapier or a mail relay, keeps the image at four runtime dependencies, and stays off
+until you set it. **I did not set it**: the variable is empty in your `.env`.
+**Undo.** Remove `SUPPORT_WEBHOOK_URL`; delete `scripts/tickets.mjs` and the npm script.
+
+### D-2026-10-28-19 CI workflow (`.github/workflows/ci.yml`)
+**Decision.** On every push/PR: typecheck, `npm test` (builds, then boots the server against a
+throwaway data directory) and `npm run drift`, plus a `docker build` of the image without
+pushing. `drift` now exits 0 with a "skipped" message when none of the product repositories is
+on the machine (CI), and `--strict` restores the failure. `npm run e2e` is not in CI: it needs
+the running products and a browser, so run it on a machine that has them before publishing.
+**Alternative.** Check the (private) product repos out in CI; needs a token with access to them.
+**Undo.** Delete `.github/`.
+
+### D-2026-10-28-20 "The source of every product is public" corrected
+**Decision.** Two repositories return 404 to the public, so the claim was false. Changed to:
+DevFlow is public; AgentCanvas and Matura are available for review on request. Edited
+`content/help/source-access.md`, the licensing FAQ in `src/pages/pricing.tsx`, `content/legal/eula.md`
+section 10 ("published" became "made available") and `content/docs/suite/licensing.md`. I did not
+change the licences themselves (FCL / Apache-2.0); they are your decision.
+**Alternative.** Publish the repositories, or drop the claim entirely.
+**Undo / follow-up.** `git revert` that edit, or flip `repo.public` per repository once published
+and delete the "on request" sentences. Needs your confirmation that you will grant access.
+
+### D-2026-10-28-21 `scripts/products.sh` can no longer touch a development stack
+**Finding.** Matura's compose file declares `name: matura` and AgentCanvas's `name: agentcanvas-local`,
+which are exactly the project names of your running development stacks. `products.sh reset`
+runs `docker compose down -v`, so on this machine it would have wiped your real data.
+**Decision.** Every compose call in the script now passes `-p ownstack-demo-<product>` (I
+confirmed with `docker compose config` that `-p` overrides `name:`), and `reset` refuses to run
+unless `CONFIRM_RESET=yes`. The cron file sets it. I did not run `reset`, `up` or `down`.
+**Dedicated demo instances.** `docs/OPERATIONS.md` section 12 explains the setup: run the script on
+a separate demo host. On a machine with dev stacks the demo copies would fail to bind the same
+host ports (they do not replace the other stack).
+**Undo.** Remove the `-p` flags and the guard; not recommended.
+
+### D-2026-10-28-22 Pre-launch checklist
+`docs/OPERATIONS.md` section 13: tags pushed, source wording, demo copies on their own host,
+secrets and emails, webhook tested, `npm test`/`drift`/`e2e` green on the release commit.
+
+### Deferred (and why)
+- **Japanese localisation:** large, and the English copy is still moving.
+- **DevFlow / Matura changelog sync:** neither has tagged releases (DevFlow has no version tags,
+  Matura only "Unreleased"), so there is nothing reliable to sync from.
+- **A running demo-only Matura/DevFlow/AgentCanvas on this machine:** ports collide with your dev
+  stacks; see D-2026-10-28-21.
 
 ### D-2026-10-28-1 Point the portal at Matura's new ports and correct its documentation
 **Decision.** Matura moved to the 6000 series on 21 Oct (Platform commit `88b5dc8`: maturad 6001,
