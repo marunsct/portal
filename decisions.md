@@ -5,10 +5,22 @@ was decided, why, what the alternative was and how to undo it. Anything marked *
 call** is a place where I picked the safest default but you may want something different.
 
 Work is committed on the branch `hardening/cycle-1` (not pushed, not merged to `main`).
+The Matura sign-in (`/apps`, D-2026-11-30-1) is on the branch `feature/matura-portal`, made from
+`hardening/cycle-1`; it is not committed or pushed.
 
 ---
 
 ## Needs your call
+
+- **`/apps` needs a Matura for real accounts (D-2026-11-30-1).** It signs people in with Matura's
+  Keycloak, so on a public host that Keycloak must be reachable without a demo session: not the
+  gated `id.demo.<domain>`, and not a Matura in development sign-in mode. Locally it works with
+  your Matura on 6001/6002 once that runs with `MATURA_COMPOSE_AUTH=oidc`. Until you have such a
+  Matura on a public host, leave `MATURA_PORTAL_CLIENT_ID` empty in production.
+- **Your local Matura publishes its ports on 127.0.0.1 only**, so the portal's container cannot
+  reach it through `host.docker.internal` (the default `*_UPSTREAM` addresses). For `/apps` the new
+  `docker-compose.matura.yml` joins the portal to Matura's network (`matura_default`) instead. The
+  same limit may be why the rack light for Matura reads offline; I did not change the upstreams.
 
 - **The Matura demo runs in development-auth mode** (`MATURA_AUTH=dev`). Anyone who starts a
   demo can type any user id, tick "Installation operator" and see every organisation on that
@@ -37,6 +49,47 @@ Work is committed on the branch `hardening/cycle-1` (not pushed, not merged to `
   number in `src/lib/products.ts` and `content/changelog/agentcanvas.md`.
 
 ---
+
+## 2026-11-30
+
+### D-2026-11-30-1 A signed-in page `/apps`: the site as organisation `demo`'s portal in Matura
+
+Matura now lets an organisation register a portal of its own (an OAuth client bound to that
+organisation, and a small Portal API). The site gets a signed-in page `/apps` that uses it: sign in
+with Matura, see the organisation's name, logo and your apps, open them, sign out.
+
+- **Off unless configured.** Without `MATURA_PORTAL_CLIENT_ID` the routes do not exist and every
+  public page is byte for byte the same (checked against a crawl of `hardening/cycle-1`; only
+  `site.css` grows by the tile styles). A setting that is missing or unsafe keeps it off and is
+  named in the log, never its value.
+- **Sign-in on the server**, as a confidential client: authorisation code with PKCE (S256), `state`
+  and `nonce` in a cookie encrypted with AES-256-GCM (`HttpOnly`, `SameSite=Lax`, ten minutes),
+  `state` used once, the provider's `iss` checked when sent, the ID token verified with
+  `node:crypto` (RSA, RSA-PSS or ECDSA only; issuer, audience and authorised party, expiry, nonce).
+  No new dependency. The provider's endpoints are taken from its metadata and mapped between the
+  browser's address (`MATURA_ISSUER`) and the container's (`MATURA_ISSUER_INTERNAL`); an endpoint
+  under neither is refused, so the client secret only goes to the issuer.
+- **Sessions in memory**: the cookie holds a random id; tokens are kept under an HMAC of it,
+  refreshed on the server, and dropped after 2 hours idle or 12 hours. A new sign-in always gets a
+  new id. On https the cookies are `__Host-` prefixed so a demo host cannot plant one; two cookies
+  of the same name are treated as none.
+- **Sign-out** is a post with a per-session token, refused from another origin. The server ends the
+  Matura session itself (Keycloak's logout endpoint with the refresh token and client credentials),
+  so no token passes through the browser; only if that fails is the browser sent to Keycloak's
+  sign-out page, with the client id and return address and no `id_token_hint` (Keycloak then asks
+  to confirm). Without script the form posts the token and lands on this site (a form redirected
+  to Keycloak would be blocked by `form-action 'self'`).
+- **Tiles** come from Matura and are checked again here: links only `http(s)`, images only inline
+  PNG, WebP, JPEG, GIF or SVG shown in `<img>`, texts as text. The content security policy is
+  unchanged.
+- **Not verified against a live Matura**: the tests use a stub provider and API with a generated
+  key. To confirm on the stack: that Keycloak accepts the token and logout calls on
+  `keycloak:6002` while its issuer says `localhost:6002`, and that its logout endpoint still ends
+  the session from the refresh token (Keycloak 26).
+
+Alternative: sign in from the browser (a public client) with Matura's client library; rejected
+because tokens would live in the browser and the policy's `connect-src` would have to open up.
+Undo: leave `MATURA_PORTAL_CLIENT_ID` empty, or drop the branch.
 
 ## 2026-10-28
 

@@ -272,6 +272,14 @@ Automated checks drive a real Chrome through all of this and need no `/etc/hosts
 
 ---
 
+### 3.7 Optional: the signed-in page `/apps` for organisation `demo`
+
+The site can act as the Matura organisation `demo`'s own portal: people sign in with their
+Matura account at `http://www.localhost/apps` and see their apps. It needs Matura in real
+sign-in mode (not the development mode the demo uses), registering the site in `demo`'s
+Settings → Portal, and the client id and secret in `.env`. The steps are in
+`docs/OPERATIONS.md` section 15.1. Without those settings nothing changes.
+
 ## 4. Stage 3: production on your own server and domain
 
 ### 4.1 Server

@@ -5,6 +5,7 @@ import { Island } from "@/src/ui/Island";
 import { Nav } from "@/src/ui/Nav";
 import { Footer } from "@/src/ui/Footer";
 import { company } from "@/site.config";
+import { maturaConfig } from "@/src/lib/matura";
 
 export interface PageContext {
   url: URL;
@@ -54,7 +55,8 @@ export function renderDocument(body: ReactNode, meta: PageMeta, ctx: PageContext
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <Island name="Nav" component={Nav} props={{ pathname: ctx.url.pathname }} />
+      {/* "My apps" only when the Matura integration is on: the same HTML for everyone, so cached pages stay right */}
+      <Island name="Nav" component={Nav} props={maturaConfig() ? { pathname: ctx.url.pathname, apps: true } : { pathname: ctx.url.pathname }} />
       <main id="main" style={{ flex: 1 }}>
         {body}
       </main>

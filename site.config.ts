@@ -49,6 +49,22 @@ export const demo = {
   } as const,
 };
 
+/**
+ * The signed-in page /apps: people of a Matura organisation sign in with Matura and open their apps. Off unless
+ * MATURA_PORTAL_CLIENT_ID is set; every other setting (client secret, issuer, addresses, PORTAL_SESSION_SECRET) is
+ * read on the server only, in src/lib/matura.ts. See .env.example and docs/OPERATIONS.md.
+ */
+export const maturaPortal = {
+  /** The Matura organisation whose portal this site is, when MATURA_ORGANISATION is not set. */
+  defaultOrganisation: "demo",
+  navLabel: "My apps",
+  scope: "openid profile email",
+  /** A session ends after this long without a visit... */
+  sessionIdleMinutes: 120,
+  /** ...and after this long in any case (sooner when Matura's own session ends). */
+  sessionMaxHours: 12,
+};
+
 export function demoUrl(product: keyof typeof demo.hosts): string {
   return `${demo.scheme}://${demo.hosts[product]}.${demo.zone}/`;
 }

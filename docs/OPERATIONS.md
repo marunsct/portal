@@ -48,6 +48,7 @@ certificates are fine for four demo hosts; wildcard only matters if you add many
 | `DEVFLOW_DEMO_PASSWORD` | the demo operator's password; `scripts/products.sh up` creates the user |
 | `*_UPSTREAM` | where the products listen, as seen from the gateway container |
 | `SUPPORT_WEBHOOK_URL` | optional; a Slack incoming webhook is the quickest way to see tickets. A failed delivery is logged with the ticket id and the ticket stays in `tickets.jsonl`; list them with `npm run tickets` |
+| `MATURA_PORTAL_CLIENT_ID` and the rest | empty (off) until the site is connected to Matura as an organisation's portal; section 15 |
 
 Company name, emails, prices, plan text and demo-host labels live in `site.config.ts`
 (rebuild the image after changing it).
@@ -161,6 +162,8 @@ runs with development authentication (anyone can act as any user).
 - [ ] Demo copies on their own host or project names, with `CONFIRM_RESET=yes` in the cron file.
 - [ ] `DEMO_SESSION_SECRET`, `ACME_EMAIL`, real emails in `site.config.ts`, `DEMO_SCHEME=https`.
 - [ ] `SUPPORT_WEBHOOK_URL` set and tested with one real ticket (`npm run tickets` lists them).
+- [ ] If `/apps` is on: https addresses registered in Matura, `PORTAL_SESSION_SECRET` set, and
+      a Matura for real accounts that is not behind the demo gate (section 15.2).
 - [ ] `npm test`, `npm run drift` and `npm run e2e` pass on the release commit.
 
 ## 14. Known rough edges
@@ -181,3 +184,89 @@ runs with development authentication (anyone can act as any user).
   is only an escape hatch. To rehearse the production cookie, use a made-up domain
   (`PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`; the e2e scripts need no
   hosts-file edits, see docs/GETTING-STARTED.md §3.6).
+
+## 15. Signing in with Matura: the page `/apps`
+
+The site can be a Matura organisation's own portal: `/apps` lets that organisation's people sign
+in with their Matura account and open the apps they have access to. It is **off** unless
+`MATURA_PORTAL_CLIENT_ID` is set; off, `/apps` and `/auth/*` do not exist and every other page is
+byte for byte what it was. On, the navigation gets "My apps" (for everyone, so cached pages stay
+right); `/apps` itself is never cached and never indexed.
+
+How it works: the portal's server is a confidential OpenID Connect client of Matura's Keycloak
+(authorisation code with PKCE S256, `state` and `nonce`, client secret sent with HTTP Basic). The
+ID token is checked here (signature against the realm's keys, issuer, audience, expiry, nonce).
+Tokens stay in the server's memory; the browser holds only a random session id in an `HttpOnly`,
+`SameSite=Lax`, host-only cookie (`__Host-` and `Secure` on https). Tiles come from Matura's
+Portal API (`GET /v1/portal/demo` and `/apps`), called from the server. Sign-out is a same-origin
+post with a per-session token; the server ends the Matura session itself with the refresh token.
+A restart of the portal ends every session; the next visit to `/apps` signs in again, silently
+while the Matura session lasts. Code: `src/lib/matura.ts`, `src/lib/session.ts`,
+`src/api/auth-*.tsx`, `src/pages/apps.tsx`; tests: `tests/matura-portal.test.mjs`.
+
+### 15.1 Connect it on this machine (organisation `demo`)
+
+Needs: Matura from its repository (`Platform`, `deploy/compose`, compose project `matura`) on
+ports 6001 and 6002, **with real sign-in**. In development sign-in mode there is no identity
+provider to sign in with and this cannot work.
+
+1. Matura in real sign-in mode, if it is not already (in the Platform repository): in
+   `deploy/compose/.env`, set `MATURA_COMPOSE_AUTH=oidc` (change that line if the file has one, add it
+   otherwise; do not replace the file, which holds your other settings), then
+   `docker compose -f deploy/compose/compose.yaml up -d` (Matura's getting-started guide).
+2. Sign in to Matura's portal (`http://localhost:6001/portal/`) as an **owner** of `demo`. Open
+   the organisation `demo`, then **Settings → Portal**.
+3. Under **Members use**, choose **Our own portal** and fill in:
+   - **Portal address**: `http://www.localhost/apps`
+   - **Addresses the sign-in may return to**: `http://www.localhost/auth/callback`
+   - **Addresses sign-out may return to**: `http://www.localhost/`
+   - **It signs in from**: **Its server**
+
+   Save. Matura shows a dialog **once** with the client id and the client secret (and a block of
+   `MATURA_...` lines). Keep that dialog open until step 4 is done; if it is lost, use
+   **Rotate secret** on the same page for a new one.
+4. In this repository's `.env` (copy any missing lines from `.env.example`):
+   ```
+   MATURA_PORTAL_CLIENT_ID=<Client ID from the dialog: matura-portal-...>
+   MATURA_PORTAL_CLIENT_SECRET=<Client secret from the dialog>
+   MATURA_ORGANISATION=demo
+   MATURA_ISSUER=http://localhost:6002/realms/matura
+   MATURA_ISSUER_INTERNAL=
+   MATURA_API_URL=
+   PORTAL_SESSION_SECRET=<openssl rand -hex 32, not the DEMO_SESSION_SECRET>
+   PORTAL_PUBLIC_URL=
+   ```
+   Leave `MATURA_ISSUER_INTERNAL`, `MATURA_API_URL` and `PORTAL_PUBLIC_URL` empty: the dialog's
+   `MATURA_API_URL` (`http://localhost:6001`) is the browser's address, which the portal's
+   container cannot use, and the public address defaults to `http://www.localhost` (with
+   `DEMO_SCHEME=http`, `PUBLIC_DOMAIN=localhost`).
+5. Start the portal joined to Matura's network (Matura publishes its ports on 127.0.0.1 only,
+   which a container cannot reach through `host.docker.internal`):
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.matura.yml up -d --build
+   ```
+   The portal's log says `matura portal: off, because ...` naming any setting that is missing or
+   wrong (never its value).
+6. Open `http://www.localhost/apps` → **Sign in** → Matura's sign-in page → back on `/apps` with
+   `demo`'s name and logo and your tiles (AgentCanvas, if you hold a role in it). Someone who is
+   not a member of `demo` is told so; Matura issues no token for them.
+7. When it works: back in **Settings → Portal**, turn on **Send members to this portal**. Members of
+   `demo` who open Matura's portal are then sent to `http://www.localhost/apps`. Organisation
+   `test` stays on Matura's built-in portal.
+
+To turn it off: empty `MATURA_PORTAL_CLIENT_ID` and restart the portal; in Matura, **Disconnect**
+on the same page (members land on Matura's portal again).
+
+### 15.2 On a public host
+
+- Every address above becomes `https://www.<your domain>/...`, registered the same way, and
+  `MATURA_ISSUER` the https address of that Matura's Keycloak. `PORTAL_PUBLIC_URL` must equal the
+  origin you registered. Cookies are then `Secure` and `__Host-` prefixed.
+- **The identity provider `/apps` signs in with must be reachable without a demo session.** The
+  hosted Matura demo (`matura.demo.<domain>`, `id.demo.<domain>`) sits behind the demo gate and
+  runs in development sign-in mode; it cannot be this provider. Use a Matura for real accounts,
+  apart from the demo one (see `decisions.md`, "Needs your call").
+- An organisation's IP allow-list in Matura applies to the portal's calls: they come from the
+  portal's server, so its address must be on the list.
+- Tokens live in one process's memory: run one portal replica, or move sessions to a shared
+  store first (as for the demo counter in section 14).

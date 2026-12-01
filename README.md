@@ -18,8 +18,9 @@ plane). Everything runs in Docker on hardware you own.
 ```
 src/pages/          one module per page (server-rendered React)
 src/ui/             nav, footer, the rack hero, docs shell, forms; islands hydrate in the browser
-src/api/            demo sessions, support tickets, sitemap and robots
-src/lib/            products catalogue, markdown loader, demo-session signing, JSONL store
+src/api/            demo sessions, support tickets, sitemap and robots; sign-in with Matura (auth-*)
+src/lib/            products catalogue, markdown loader, demo-session signing, JSONL store;
+                    matura.ts and session.ts for the signed-in page /apps
 src/server/         router, document shell, node:http server, client entry
 content/            Markdown: docs/<product>/*.md, help/*.md, legal/*.md, changelog/*.md
 gateway/Caddyfile   hostname routing + demo gate (forward_auth) + TLS
@@ -27,6 +28,7 @@ scripts/            build.mjs (esbuild), products.sh (run the three products), n
 site.config.ts      company name, domains, emails, plans, demo limits (edit this first)
 Dockerfile          two-stage build, four runtime dependencies, non-root
 docker-compose.yml  portal + gateway
+docker-compose.matura.yml  optional: joins the portal to a local Matura's network (for /apps)
 ```
 
 ## Run it locally in five minutes
@@ -53,6 +55,14 @@ To develop the portal itself without Docker: `npm install`, then `npm run build 
 (Node 22; `npm run dev` rebuilds on change). The stack is deliberately small: React rendered
 on the server, a handful of interactive islands bundled by esbuild, and a `node:http` server.
 There is no web framework to upgrade.
+
+## Signed-in page for a Matura organisation
+
+Optionally the site is a Matura organisation's own portal: `/apps` signs people in with Matura
+(on the server; tokens never reach the browser) and shows the apps they may open. It is off until
+`MATURA_PORTAL_CLIENT_ID` is set, and off the site is exactly as before. Connecting it (register
+the site in the organisation's Settings → Portal, copy the client id and secret into `.env`):
+`docs/OPERATIONS.md` section 15.
 
 ## Deploy it
 

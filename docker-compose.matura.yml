@@ -1,0 +1,24 @@
+# Optional: lets the portal's server reach a Matura started from its own repository on this machine
+# (Platform, deploy/compose/compose.yaml, project "matura"), for the signed-in page /apps.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.matura.yml up -d --build
+#
+# Matura publishes its ports on 127.0.0.1 only, which a container cannot reach through
+# host.docker.internal. This file joins the portal to Matura's network instead, so the server
+# calls Keycloak and maturad by their service names. The browser still uses localhost:6002
+# (MATURA_ISSUER) and localhost:6001. A Matura started with another project name has another
+# network: set MATURA_NETWORK (`docker network ls` shows it as <project>_default).
+#
+# Leave MATURA_ISSUER_INTERNAL and MATURA_API_URL empty in .env when using this file.
+
+services:
+  portal:
+    environment:
+      MATURA_ISSUER_INTERNAL: ${MATURA_ISSUER_INTERNAL:-http://keycloak:6002/realms/matura}
+      MATURA_API_URL: ${MATURA_API_URL:-http://maturad:6001}
+    networks: [edge, matura]
+
+networks:
+  matura:
+    external: true
+    name: ${MATURA_NETWORK:-matura_default}

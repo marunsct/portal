@@ -32,6 +32,16 @@ services:
       DEVFLOW_DEMO_USERNAME: ${DEVFLOW_DEMO_USERNAME:-}
       DEVFLOW_DEMO_PASSWORD: ${DEVFLOW_DEMO_PASSWORD:-}
       SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
+      # The signed-in page /apps (sign in with Matura): off unless MATURA_PORTAL_CLIENT_ID is set.
+      # docs/OPERATIONS.md section 15; with a local Matura, add docker-compose.matura.yml.
+      MATURA_PORTAL_CLIENT_ID: ${MATURA_PORTAL_CLIENT_ID:-}
+      MATURA_PORTAL_CLIENT_SECRET: ${MATURA_PORTAL_CLIENT_SECRET:-}
+      MATURA_ORGANISATION: ${MATURA_ORGANISATION:-demo}
+      MATURA_ISSUER: ${MATURA_ISSUER:-http://localhost:6002/realms/matura}
+      MATURA_ISSUER_INTERNAL: ${MATURA_ISSUER_INTERNAL:-http://host.docker.internal:6002/realms/matura}
+      MATURA_API_URL: ${MATURA_API_URL:-}
+      PORTAL_SESSION_SECRET: ${PORTAL_SESSION_SECRET:-}
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-}
     volumes:
       - portal-data:/data
     # The portal only ever writes to /data; everything else is read-only and unprivileged.

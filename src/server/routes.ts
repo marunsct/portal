@@ -26,6 +26,27 @@ import * as demoEnter from "@/src/api/demo-enter";
 import * as support from "@/src/api/support";
 import * as seo from "@/src/api/seo";
 import * as healthz from "@/src/api/healthz";
+import * as appsPage from "@/src/pages/apps";
+import * as authSignIn from "@/src/api/auth-sign-in";
+import * as authCallback from "@/src/api/auth-callback";
+import * as authSignOut from "@/src/api/auth-sign-out";
+import * as portalApps from "@/src/api/portal-apps";
+import { maturaConfig } from "@/src/lib/matura";
+
+/**
+ * The signed-in page and its sign-in, only when the Matura integration is configured (MATURA_PORTAL_CLIENT_ID and
+ * the rest, src/lib/matura.ts). Off, these addresses do not exist and every other page is unchanged. /apps is
+ * answered by a handler, never the page cache, and is not in the sitemap.
+ */
+const maturaRoutes: Route[] = maturaConfig()
+  ? [
+      api("/apps", { GET: appsPage.GET }),
+      api("/auth/sign-in", { GET: authSignIn.GET }),
+      api("/auth/callback", { GET: authCallback.GET }),
+      api("/auth/sign-out", { POST: authSignOut.POST }),
+      api("/api/portal/apps", { GET: portalApps.GET }),
+    ]
+  : [];
 
 export const routes: Route[] = [
   page("/", homePage),
@@ -46,6 +67,7 @@ export const routes: Route[] = [
   page("/changelog", changelogPage),
   page("/changelog/:slug", changelogEntryPage),
   page("/legal/:slug", legalPage),
+  ...maturaRoutes,
 
   api("/api/demo/start", { POST: demoStart.POST }),
   api("/api/demo/verify", { GET: demoVerify.GET, HEAD: demoVerify.GET }),
