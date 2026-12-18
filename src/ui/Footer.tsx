@@ -62,7 +62,7 @@ export function Footer() {
           </div>
           {columns.map((c) => (
             <div key={c.title}>
-              <h4 className={styles.colTitle}>{c.title}</h4>
+              <h2 className={styles.colTitle}>{c.title}</h2>
               <ul className={styles.list}>
                 {c.links.map((l) => (
                   <li key={l.href}>
@@ -81,7 +81,7 @@ export function Footer() {
         </div>
         <div className={styles.bottom}>
           <span>
-            © {new Date().getFullYear()} {company.legalName}. Self-hosted software; nothing on this site tracks you.
+            © {new Date().getFullYear()} {company.legalName.replace(/\.$/, "")}. Self-hosted software; nothing on this site tracks you.
           </span>
           <span>
             <Link href="/legal/eula">Licence agreement</Link>

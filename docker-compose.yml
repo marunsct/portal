@@ -1,4 +1,4 @@
-# Ownstack portal: the website plus the gateway that routes to the product demos.
+# OwnKern portal: the website plus the gateway that routes to the product demos.
 #
 #   cp .env.example .env            # set PUBLIC_DOMAIN, DEMO_SESSION_SECRET, upstreams
 #   docker compose up -d --build
@@ -6,14 +6,14 @@
 # The three products are NOT started by this file. Run each with its own compose bundle
 # (scripts/products.sh does it for you) and point the *_UPSTREAM variables at them.
 # By default they are expected on the Docker host: host.docker.internal:8000 (DevFlow),
-# :7777 (AgentCanvas web), :8080 (Matura), :8180 (Keycloak for Matura).
+# :7777 (AgentCanvas web), :6001 (Matura), :6002 (Keycloak for Matura).
 
-name: ownstack-portal
+name: ownkern-portal
 
 services:
   portal:
     build: .
-    image: ${PORTAL_IMAGE:-ownstack/portal:local}
+    image: ${PORTAL_IMAGE:-ownkern/portal:local}
     restart: unless-stopped
     environment:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
@@ -23,20 +23,39 @@ services:
       DEMO_SESSION_SECRET: ${DEMO_SESSION_SECRET:?set DEMO_SESSION_SECRET in .env (32+ random characters)}
       DEMO_SESSION_MINUTES: ${DEMO_SESSION_MINUTES:-45}
       DEMO_MAX_CONCURRENT: ${DEMO_MAX_CONCURRENT:-5}
+      DEMO_EXTEND_MINUTES: ${DEMO_EXTEND_MINUTES:-15}
       DEMO_REQUIRE_EMAIL: ${DEMO_REQUIRE_EMAIL:-false}
       DEMO_GATE_DISABLED: ${DEMO_GATE_DISABLED:-false}
       DEVFLOW_UPSTREAM: ${DEVFLOW_UPSTREAM:-http://host.docker.internal:8000}
       AGENTCANVAS_UPSTREAM: ${AGENTCANVAS_UPSTREAM:-http://host.docker.internal:7777}
-      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:8080}
+      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:6001}
+      DEVFLOW_DEMO_USERNAME: ${DEVFLOW_DEMO_USERNAME:-}
       DEVFLOW_DEMO_PASSWORD: ${DEVFLOW_DEMO_PASSWORD:-}
       SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
+      # The signed-in page /apps (sign in with Matura): off unless MATURA_PORTAL_CLIENT_ID is set.
+      # docs/OPERATIONS.md section 15; with a local Matura, add docker-compose.matura.yml.
+      MATURA_PORTAL_CLIENT_ID: ${MATURA_PORTAL_CLIENT_ID:-}
+      MATURA_PORTAL_CLIENT_SECRET: ${MATURA_PORTAL_CLIENT_SECRET:-}
+      MATURA_ORGANISATION: ${MATURA_ORGANISATION:-demo}
+      MATURA_ISSUER: ${MATURA_ISSUER:-http://localhost:6002/realms/matura}
+      MATURA_ISSUER_INTERNAL: ${MATURA_ISSUER_INTERNAL:-http://host.docker.internal:6002/realms/matura}
+      MATURA_API_URL: ${MATURA_API_URL:-}
+      PORTAL_SESSION_SECRET: ${PORTAL_SESSION_SECRET:-}
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-}
     volumes:
       - portal-data:/data
+    # The portal only ever writes to /data; everything else is read-only and unprivileged.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [edge]
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/demo/status"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -60,11 +79,12 @@ services:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
       DEMO_ZONE: ${DEMO_ZONE:-demo.${PUBLIC_DOMAIN:-localhost}}
       SITE_ADDRESS_PREFIX: ${SITE_ADDRESS_PREFIX:-}
+      GATEWAY_LOCAL_CERTS: ${GATEWAY_LOCAL_CERTS:-}
       ACME_EMAIL: ${ACME_EMAIL:-webmaster@localhost}
       DEVFLOW_UPSTREAM: ${DEVFLOW_UPSTREAM:-http://host.docker.internal:8000}
       AGENTCANVAS_UPSTREAM: ${AGENTCANVAS_UPSTREAM:-http://host.docker.internal:7777}
-      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:8080}
-      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-http://host.docker.internal:8180}
+      MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:6001}
+      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-http://host.docker.internal:6002}
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

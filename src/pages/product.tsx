@@ -1,7 +1,7 @@
 import type { Page, PageContext } from "@/src/server/page";
 import { NotFound } from "@/src/server/page";
 import Link from "@/src/ui/Link";
-import { ProductSketch } from "@/src/ui/ProductSketch";
+import { ProductShot } from "@/src/ui/ProductShot";
 import { productById, productIds, type ProductId } from "@/src/lib/products";
 import styles from "./product.module.css";
 
@@ -24,7 +24,7 @@ export const productPage: Page = {
         <div className="container split" style={{ alignItems: "center" }}>
           <div className="stack" style={{ ["--stack-gap" as string]: "1.2rem" }}>
             <p className="kicker" style={{ marginBottom: 0 }}>
-              {p.layer} · {p.status} · version {p.version}
+              {p.layer} · {p.status}{/^v?\d/.test(p.version) ? ` · version ${p.version}` : ""}
             </p>
             <h1 style={{ maxWidth: "16ch" }}>{p.name}</h1>
             <p className="lede">{p.tagline}</p>
@@ -38,7 +38,7 @@ export const productPage: Page = {
               </Link>
             </div>
           </div>
-          <ProductSketch id={p.id} color={p.color} />
+          <ProductShot id={p.id} color={p.color} />
         </div>
       </section>
 
@@ -95,7 +95,7 @@ export const productPage: Page = {
           <div className={styles.features}>
             {p.features.map((f) => (
               <div key={f.title} className={styles.feature}>
-                <h4>{f.title}</h4>
+                <h3 className="h4">{f.title}</h3>
                 <p>{f.body}</p>
               </div>
             ))}
@@ -144,14 +144,23 @@ export const productPage: Page = {
             <p className="kicker">Specifications</p>
             <h2>Under the hood.</h2>
             <p className="muted" style={{ marginTop: 16 }}>
-              Source: <a href={p.repo.url} rel="noopener">{p.repo.url.replace("https://", "")}</a>, branch{" "}
-              <span className="mono">{p.repo.branch}</span>. Licence: {p.licence}.
+              {p.repo.public ? (
+                <>
+                  Source: <a href={p.repo.url} rel="noopener">{p.repo.url.replace("https://", "")}</a>, branch{" "}
+                  <span className="mono">{p.repo.branch}</span>.
+                </>
+              ) : (
+                <>
+                  Source: <Link href="/help/source-access">how source access works</Link>.
+                </>
+              )}{" "}
+              Licence: {p.licence}.
             </p>
           </div>
           <div className="rows">
             {p.specs.map((s) => (
               <div key={s.label} className="row" style={{ padding: "14px 0" }}>
-                <h4>{s.label}</h4>
+                <h3 className="h4">{s.label}</h3>
                 <p>{s.value}</p>
               </div>
             ))}
@@ -168,7 +177,7 @@ export const productPage: Page = {
           <div className="rows">
             {p.compare.map((c) => (
               <div key={c.against} className="row">
-                <h4>{c.against}</h4>
+                <h3 className="h4">{c.against}</h3>
                 <p>{c.difference}</p>
               </div>
             ))}

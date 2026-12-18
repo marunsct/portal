@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const topics = [
   { value: "bug", label: "Something is broken" },
@@ -34,6 +34,12 @@ export function SupportForm({
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [ticket, setTicket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Move the reader to the outcome: a long form pushes it off screen.
+  useEffect(() => {
+    if (state === "done") resultRef.current?.focus();
+  }, [state]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,7 +60,7 @@ export function SupportForm({
 
   if (state === "done") {
     return (
-      <div className="panel stack" style={{ ["--stack-gap" as string]: "0.8rem" }}>
+      <div ref={resultRef} tabIndex={-1} role="status" className="panel stack" style={{ ["--stack-gap" as string]: "0.8rem", outline: "none" }}>
         <p className="status status--up">Request received</p>
         <h2 style={{ fontSize: "1.5rem" }}>Ticket {ticket}</h2>
         <p>
@@ -114,7 +120,11 @@ export function SupportForm({
         <textarea id="s-message" name="message" className="textarea" required defaultValue={initialMessage ?? ""} maxLength={8000} />
         <span className="hint">For bugs: version, how you installed it, what you expected, what happened, and the log lines around it.</span>
       </div>
-      {error && <p className="notice notice--rust">{error}</p>}
+      {error && (
+        <p className="notice notice--rust" role="alert">
+          {error}
+        </p>
+      )}
       <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
         <button type="submit" className="btn btn--primary" disabled={state === "sending"}>
           {state === "sending" ? "Sending…" : "Send request"}

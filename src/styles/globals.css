@@ -1,5 +1,37 @@
+/* Self-hosted fonts (latin subset): no request leaves for a third-party font CDN. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 400 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(/fonts/bricolage-grotesque.woff2) format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(/fonts/ibm-plex-sans.woff2) format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/ibm-plex-mono-400.woff2) format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/ibm-plex-mono-500.woff2) format("woff2");
+}
+
 /* ---------------------------------------------------------------------------
-   Ownstack portal — design tokens and base styles
+   OwnKern portal — design tokens and base styles
    One bold element (the rack), everything else quiet.
    --------------------------------------------------------------------------- */
 
@@ -12,9 +44,11 @@
   --mist: #8a929c;
   --rule: #d8dcd4;
   --rule-soft: #e6e9e3;
-  --cobalt: #1f3fc4;
-  --cobalt-dark: #182f96;
-  --cobalt-tint: #e8ecfb;
+  --cobalt: #0a5cff;
+  --cyan: #00e1ff;
+  --brand-gradient: linear-gradient(180deg, #00e1ff, #0a5cff);
+  --cobalt-dark: #0646c4;
+  --cobalt-tint: #e6f0ff;
   --moss: #3c7a3e;
   --moss-tint: #e4efe4;
   --amber: #b8791b;
@@ -127,7 +161,8 @@ h2 {
 h3 {
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
 }
-h4 {
+h4,
+.h4 {
   font-size: 1.1rem;
   font-family: var(--font-text);
   font-weight: 600;
@@ -148,7 +183,8 @@ p {
 .section {
   padding-block: clamp(56px, 9vw, 120px);
 }
-.section + .section {
+/* Two plain sections in a row share one gap; a section with its own background keeps its padding. */
+.section:not([class*="section--"]) + .section:not([class*="section--"]) {
   padding-top: 0;
 }
 .section--rule {
@@ -167,6 +203,14 @@ p {
 }
 .section--paper {
   background: var(--paper);
+}
+
+/* Anchors must land below the sticky header (and the product page's section strip). */
+[id] {
+  scroll-margin-top: 88px;
+}
+.section[id] {
+  scroll-margin-top: 120px;
 }
 
 .lede {
@@ -210,7 +254,7 @@ p {
 }
 @media (max-width: 900px) {
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -432,13 +476,14 @@ p {
   padding: 22px 0;
   border-bottom: 1px solid var(--rule);
 }
+.row h2,
 .row h3,
 .row h4 {
   margin: 0;
 }
 @media (max-width: 720px) {
   .row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
@@ -502,6 +547,15 @@ p {
   padding: 0.12em 0.4em;
   border-radius: 4px;
   font-size: 0.88em;
+  /* long identifiers, URLs and env-var lists must wrap instead of widening the page */
+  overflow-wrap: anywhere;
+}
+.prose pre code {
+  overflow-wrap: normal; /* code blocks scroll sideways instead */
+}
+.prose {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .prose pre {
   background: var(--slate);
@@ -521,7 +575,17 @@ p {
 .prose blockquote {
   border-left: 3px solid var(--rule);
   padding-left: 18px;
+  margin-left: 0;
   color: var(--graphite);
+}
+@media (max-width: 600px) {
+  .prose blockquote {
+    padding-left: 12px;
+  }
+  .prose blockquote ul,
+  .prose blockquote ol {
+    padding-left: 18px;
+  }
 }
 .prose table {
   width: 100%;
@@ -558,6 +622,21 @@ p {
 .prose .heading-anchor:hover::after {
   content: " #";
   color: var(--mist);
+}
+
+.copy-btn {
+  flex: none;
+  font: 500 0.8rem/1 var(--font-text);
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.copy-btn:hover {
+  border-color: var(--cobalt);
+  color: var(--cobalt);
 }
 
 /* ---- skip link --------------------------------------------------------- */
@@ -608,7 +687,7 @@ p {
 }
 @media (max-width: 900px) {
   .article-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 }

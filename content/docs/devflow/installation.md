@@ -26,7 +26,7 @@ Nothing in the stack runs as root. The `app` and `worker` processes run as `appu
 
 ## The compose bundle
 
-`ownstack-devflow-<version>-compose.zip` unpacks to:
+`ownkern-devflow-<version>-compose.zip` unpacks to:
 
 ```
 compose.yaml            the production stack: db, redis, app, worker (minio commented out)
@@ -40,12 +40,12 @@ CHECKSUMS.txt
 Pull the images with your licence credentials rather than building them:
 
 ```bash
-docker login registry.ownstack.example -u <licensee-id>
+docker login registry.ownkern.example -u <licensee-id>
 docker compose pull
 ```
 
 The `app` and `worker` services use the same image,
-`registry.ownstack.example/devflow/app:<version>`. The worker overrides the command to
+`registry.ownkern.example/devflow/app:<version>`. The worker overrides the command to
 `celery -A app.server.tasks worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-2} --max-tasks-per-child=50`.
 
 ## Secrets
@@ -228,7 +228,7 @@ database backup taken before the upgrade instead.
 ```bash
 docker compose down -v          # containers, redisdata and appdata volumes
 rm -rf ./data/postgres          # the database, deliberately not removed by -v
-docker rmi registry.ownstack.example/devflow/app:<version>
+docker rmi registry.ownkern.example/devflow/app:<version>
 ```
 
 Remove the proxy site and the DNS record, and revoke the registry token from the

@@ -133,7 +133,7 @@ export const pricingPage: Page = {
           <div className="prose">
             <h3>Is the source code available?</h3>
             <p>
-              The source is public. DevFlow and AgentCanvas use the Fair Core License: free to run for internal use, with a licence key unlocking the enterprise features, and each release converts to Apache-2.0 after two years. Matura's core is Apache-2.0. Enterprise customers can also have unreleased work held in escrow. You can review the code, run it
+              You can read the source before you buy: DevFlow's repository is public, and we give read access to AgentCanvas and Matura on request while their repositories are unpublished. DevFlow and AgentCanvas use the Fair Core License: free to run for internal use, with a licence key unlocking the enterprise features, and each release converts to Apache-2.0 after two years. Matura's core is Apache-2.0. Enterprise customers can also have unreleased work held in escrow. You can review the code, run it
               whatever happens to us, and fork any release once it has converted.
             </p>
             <h3>What happens when a licence expires?</h3>

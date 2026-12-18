@@ -2,11 +2,11 @@ import { appendJsonl, rateLimited } from "@/src/lib/store";
 import { company } from "@/site.config";
 
 /**
- * POST /api/support — stores a ticket in /data/tickets.jsonl and, when SMTP is
- * configured, forwards it by email. Returns { ticket }.
+ * POST /api/support — stores a ticket in /data/tickets.jsonl and, when
+ * SUPPORT_WEBHOOK_URL is set, forwards it there. Returns { ticket }.
  *
- * SMTP is optional on purpose: a fresh install works with just the file, and the
- * operator can tail it or import it into a helpdesk later (docs/OPERATIONS.md).
+ * Forwarding is optional on purpose: a fresh install works with just the file, and
+ * `npm run tickets` lists it (docs/OPERATIONS.md).
  */
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -14,7 +14,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many requests from this address. Please wait a few minutes." }, { status: 429 });
   }
 
-  const form = await req.formData();
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return Response.json({ error: "Could not read the request body." }, { status: 400 });
+  }
   const get = (k: string, max = 500) => String(form.get(k) ?? "").trim().slice(0, max);
 
   if (get("website")) return Response.json({ ticket: fakeTicket() }); // honeypot: pretend success
@@ -49,7 +54,7 @@ export async function POST(req: Request) {
   try {
     await forwardByEmail(record);
   } catch (err) {
-    console.error("support: email forwarding failed", err);
+    console.error(`support: could not forward ${ticket} (it is saved in tickets.jsonl):`, err);
   }
 
   return Response.json({ ticket });
@@ -66,16 +71,18 @@ function fakeTicket() {
 }
 
 /**
- * Minimal SMTP forwarding without a dependency: if SUPPORT_WEBHOOK_URL is set we
- * POST the ticket as JSON (works with Zapier, n8n, a Slack incoming webhook, or
- * your own helpdesk); SMTP via a webhook relay keeps this image dependency-free.
+ * Optional forwarding without a dependency: if SUPPORT_WEBHOOK_URL is set the ticket is POSTed as
+ * JSON. A Slack incoming webhook reads `text`; Zapier, n8n or a helpdesk can read the rest, and an
+ * email relay can use `to` and `subject`. The file in /data stays the source of truth, so a
+ * failure here is logged with the ticket id and never reaches the visitor.
  */
 async function forwardByEmail(record: Record<string, string>) {
   const url = process.env.SUPPORT_WEBHOOK_URL;
   if (!url) return;
-  await fetch(url, {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(5000),
     body: JSON.stringify({
       to: company.emails.support,
       subject: `[${record.ticket}] ${record.subject}`,
@@ -83,4 +90,6 @@ async function forwardByEmail(record: Record<string, string>) {
       record,
     }),
   });
+  // fetch only throws on network errors; a 4xx/5xx from the webhook is just as lost.
+  if (!res.ok) throw new Error(`webhook answered ${res.status}`);
 }

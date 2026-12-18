@@ -47,12 +47,12 @@ Two things Matura is not:
                               │
                  ┌────────────┴─────────────┐
                  ▼                          ▼
-   :8180  Keycloak (realm "matura")   :8080  maturad
+   :6002  Keycloak (realm "matura")   :6001  maturad
           + Matura extension jar             ├── /v1, /admin/v1      JSON API
           │  token mapper                    ├── /portal/            customer portal (embedded)
           │  MFA policy authenticator        ├── /invitations/accept, /trust, /scim/v2
           │  tenant SSO authenticator        ├── /internal/v1        called by Keycloak
-          │                                  └── :9090 /metrics      Prometheus
+          │                                  └── :6006 /metrics      Prometheus
           └── POST /internal/v1/token-context ─────────┘
                               │
                               ▼
@@ -65,11 +65,11 @@ Two things Matura is not:
 
 | Service | Image (licensed registry) | Role | Ports |
 |---|---|---|---|
-| `maturad` | `registry.ownstack.example/matura/maturad:<version>` | API, portal, background leaders (event relay, provisioner, purger, audit streamer, privacy worker, mailer, OpenFGA syncer) | 8080 HTTP, 9090 metrics |
-| `keycloak` | `registry.ownstack.example/matura/keycloak:<version>` | Keycloak 26.4 with the Matura extension; realm `matura` imported from JSON | 8180 |
+| `maturad` | `registry.ownkern.example/matura/maturad:<version>` | API, portal, background leaders (event relay, provisioner, purger, audit streamer, privacy worker, mailer, OpenFGA syncer) | 6001 HTTP, 6006 metrics |
+| `keycloak` | `registry.ownkern.example/matura/keycloak:<version>` | Keycloak 26.4 with the Matura extension; realm `matura` imported from JSON | 6002 |
 | `postgres` | `postgres:16` | Control-plane database `matura` (roles `matura_owner`, `matura_app`), plus `keycloak` and `openfga` | 5432, internal |
-| `openfga` | `openfga/openfga:v1.22.0` | Optional fine-grained permissions | 8081 → 8080 |
-| `mailpit` | `axllent/mailpit:v1.27` | Development only: catches every email | 8025 |
+| `openfga` | `openfga/openfga:v1.22.0` | Optional fine-grained permissions | 6004 |
+| `mailpit` | `axllent/mailpit:v1.27` | Development only: catches every email | 6003 |
 
 `maturad` has five direct Go dependencies and uses the standard library HTTP server. There is no Redis, NATS or job runner: outbox and job tables with `SKIP LOCKED`, and Postgres advisory locks to elect one leader per background task, so several replicas can run without configuration. Migrations are embedded and run at start-up under an advisory lock.
 

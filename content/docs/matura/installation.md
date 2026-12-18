@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: A production install of Matura on Docker Compose: requirements, secrets, reverse proxy, TLS, persistence, upgrades and removal.
+description: "A production install of Matura on Docker Compose: requirements, secrets, reverse proxy, TLS, persistence, upgrades and removal."
 section: Matura
 order: 3
 updated: 2026-10-19
@@ -23,11 +23,11 @@ This page covers a single-host production install from the compose bundle. For K
 
 ## The bundle
 
-`ownstack-matura-compose.zip` unpacks to:
+`ownkern-matura-compose.zip` unpacks to:
 
 ```
 compose.yaml           production stack: postgres, keycloak, openfga-migrate, openfga, maturad
-compose.override.yaml  evaluation extras: Mailpit, published 8081, development secrets
+compose.override.yaml  evaluation extras: Mailpit, published 6003, development secrets
 init-db.sql            creates databases matura, keycloak, openfga and their roles
 keycloak/realm/        matura-realm.json, imported on first start
 .env.example           every variable with a comment
@@ -39,7 +39,7 @@ CHECKSUMS.txt
 Images are pulled with your licence credentials; nothing is built locally.
 
 ```bash
-docker login registry.ownstack.example -u <licensee-id>
+docker login registry.ownkern.example -u <licensee-id>
 docker compose pull
 ```
 
@@ -48,12 +48,12 @@ Service names, ports and healthchecks inside the stack:
 | Service | Image | Published | Healthcheck |
 |---|---|---|---|
 | `postgres` | `postgres:16` | none | `pg_isready -U postgres`, every 2 s, 30 retries |
-| `keycloak` | `registry.ownstack.example/matura/keycloak:<version>` | `8180:8180` | Keycloak's own, when `KC_HEALTH_ENABLED=true` |
+| `keycloak` | `registry.ownkern.example/matura/keycloak:<version>` | `6002:6002` | Keycloak's own, when `KC_HEALTH_ENABLED=true` |
 | `openfga-migrate` | `openfga/openfga:v1.22.0` | none | runs `migrate` and exits |
-| `openfga` | `openfga/openfga:v1.22.0` | `8081:8080` | started after `openfga-migrate` completes |
-| `maturad` | `registry.ownstack.example/matura/maturad:<version>` | `8080:8080` | `GET /healthz/live` (204), `GET /healthz/ready` (204, or 503 when the database is unreachable) |
+| `openfga` | `openfga/openfga:v1.22.0` | `6004:6004` | started after `openfga-migrate` completes |
+| `maturad` | `registry.ownkern.example/matura/maturad:<version>` | `6001:6001` | `GET /healthz/live` (204), `GET /healthz/ready` (204, or 503 when the database is unreachable) |
 
-`maturad` starts after Postgres is healthy and OpenFGA has started. The metrics listener on 9090 is not published by the compose file; scrape it on the compose network or publish it to a private interface only.
+`maturad` starts after Postgres is healthy and OpenFGA has started. The metrics listener on 6006 is not published by the compose file; scrape it on the compose network or publish it to a private interface only.
 
 ## Secrets
 
@@ -78,12 +78,12 @@ The minimum `maturad` environment for a public install, with `matura.example.com
 ```env
 MATURA_ENV=production
 MATURA_AUTH=oidc
-MATURA_HTTP_ADDR=:8080
+MATURA_HTTP_ADDR=:6001
 MATURA_DATABASE_URL=postgres://matura_app:<pw>@postgres:5432/matura?sslmode=disable
 MATURA_MIGRATE_DATABASE_URL=postgres://matura_owner:<pw>@postgres:5432/matura?sslmode=disable
 MATURA_ISSUER=https://id.example.com/realms/matura
-MATURA_JWKS_URL=http://keycloak:8180/realms/matura/protocol/openid-connect/certs
-MATURA_KEYCLOAK_URL=http://keycloak:8180
+MATURA_JWKS_URL=http://keycloak:6002/realms/matura/protocol/openid-connect/certs
+MATURA_KEYCLOAK_URL=http://keycloak:6002
 MATURA_KEYCLOAK_CLIENT_SECRET=<secret>
 MATURA_INTERNAL_TOKEN=<token>
 MATURA_KEK=<base64>
@@ -93,7 +93,7 @@ MATURA_SMTP_ADDR=smtp.example.com:587
 MATURA_SMTP_FROM=no-reply@example.com
 MATURA_SMTP_USER=<user>
 MATURA_SMTP_PASSWORD=<password>
-MATURA_OPENFGA_URL=http://openfga:8080
+MATURA_OPENFGA_URL=http://openfga:6004
 MATURA_OPENFGA_TOKEN=<key>
 ```
 
@@ -103,8 +103,8 @@ And for `keycloak`:
 KC_HOSTNAME=https://id.example.com
 KC_HTTP_ENABLED=true
 KC_PROXY_HEADERS=xforwarded
-KC_HTTP_PORT=8180
-MATURA_URL=http://maturad:8080
+KC_HTTP_PORT=6002
+MATURA_URL=http://maturad:6001
 MATURA_INTERNAL_TOKEN=<same token>
 MATURA_KEYCLOAK_CLIENT_SECRET=<same secret>
 MATURA_KEYCLOAK_SMTP_HOST=smtp.example.com
@@ -122,8 +122,8 @@ The realm export only knows `localhost`. Before the first start, edit `keycloak/
 
 Rules that follow from the code:
 
-- Proxy by hostname, at the root of the origin. `/portal/`, `/v1/`, `/admin/v1/`, `/invitations/`, `/trust`, `/scim/`, `/.well-known/` all go to `maturad:8080`. Do not rewrite paths.
-- Keycloak gets its own hostname, proxied to `keycloak:8180`, with `X-Forwarded-*` headers (`KC_PROXY_HEADERS=xforwarded`).
+- Proxy by hostname, at the root of the origin. `/portal/`, `/v1/`, `/admin/v1/`, `/invitations/`, `/trust`, `/scim/`, `/.well-known/` all go to `maturad:6001`. Do not rewrite paths.
+- Keycloak gets its own hostname, proxied to `keycloak:6002`, with `X-Forwarded-*` headers (`KC_PROXY_HEADERS=xforwarded`).
 - `maturad` uses plain request/response HTTP. No WebSocket or server-sent events are needed; `GET /v1/tenants/{tid}/audit/export` streams NDJSON, so do not buffer responses with a short timeout.
 - Set `MATURA_TRUSTED_PROXIES` to the proxy's address or CIDR. Only then is `X-Forwarded-For` believed for IP allow-lists and the audit log's client address.
 - The portal is same-origin with the API and needs no CORS. The CSP allows `connect-src` to self and the issuer origin only.
@@ -133,11 +133,11 @@ Rules that follow from the code:
 
 ```caddyfile
 matura.example.com {
-    reverse_proxy maturad:8080
+    reverse_proxy maturad:6001
 }
 
 id.example.com {
-    reverse_proxy keycloak:8180
+    reverse_proxy keycloak:6002
 }
 ```
 
@@ -153,7 +153,7 @@ server {
     ssl_certificate_key /etc/ssl/matura.key;
 
     location / {
-        proxy_pass http://maturad:8080;
+        proxy_pass http://maturad:6001;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
@@ -169,7 +169,7 @@ server {
     ssl_certificate_key /etc/ssl/id.key;
 
     location / {
-        proxy_pass http://keycloak:8180;
+        proxy_pass http://keycloak:6002;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
@@ -211,4 +211,4 @@ docker compose down            # keeps pgdata
 docker compose down -v         # also deletes every database
 ```
 
-Revoke any SSO client secrets you registered with external identity providers and the SCIM tokens pasted into Okta or Entra, and remove the registry credentials with `docker logout registry.ownstack.example`.
+Revoke any SSO client secrets you registered with external identity providers and the SCIM tokens pasted into Okta or Entra, and remove the registry credentials with `docker logout registry.ownkern.example`.

@@ -5,7 +5,7 @@ import { demo } from "@/site.config";
 
 
 export const demoEndedPage: Page = {
-  meta: { title: "Demo session", robots: { index: false } },
+  meta: { title: "Demo session", noindex: true },
   cache: false,
   render: (ctx: PageContext) => {
   const sp = ctx.search;

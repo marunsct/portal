@@ -1,7 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { demo } from "@/site.config";
 import type { ProductId } from "./products";
-import { readJsonl, appendJsonl } from "./store";
+import fs from "node:fs";
+import path from "node:path";
+import { readJsonl, appendJsonl, dataDir } from "./store";
 
 /**
  * Demo sessions are signed, stateless cookies scoped to the parent domain so the
@@ -17,6 +19,8 @@ export interface DemoSession {
   product: ProductId;
   iat: number; // seconds
   exp: number; // seconds
+  /** Set on sessions read back through liveSession(); never part of the signed cookie. */
+  extended?: boolean;
 }
 
 function secret(): string {
@@ -48,7 +52,8 @@ export function issueSession(product: ProductId, minutes = demo.sessionMinutes):
   return { session, token: `${payload}.${sign(payload)}` };
 }
 
-export function verifyToken(token: string | undefined | null): DemoSession | null {
+/** The session a genuine cookie carries, whether or not it has since expired. */
+function parseToken(token: string | undefined | null): DemoSession | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
@@ -58,11 +63,73 @@ export function verifyToken(token: string | undefined | null): DemoSession | nul
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as DemoSession;
-    if (typeof session.exp !== "number" || session.exp * 1000 < Date.now()) return null;
-    return session;
+    if (typeof session.exp !== "number" || typeof session.id !== "string") return null;
+    return { id: session.id, product: session.product, iat: session.iat, exp: session.exp };
   } catch {
     return null;
   }
+}
+
+export function verifyToken(token: string | undefined | null): DemoSession | null {
+  const session = parseToken(token);
+  return session && session.exp * 1000 >= Date.now() ? session : null;
+}
+
+/**
+ * Host-only mode: browsers refuse a cookie shared across *.localhost, so locally the demo
+ * hosts cannot read the portal's cookie. The portal then hands the visitor over with a
+ * short-lived token that the demo host exchanges for its own cookie (see demo-enter.ts).
+ * Production (a real parent domain) shares one cookie and skips the handoff.
+ */
+export function hostOnlyMode(): boolean {
+  return cookieDomain() === undefined;
+}
+
+interface EnterPayload {
+  sid: string;
+  product: ProductId;
+  host: string;
+  exp: number; // seconds
+}
+
+const ENTER_SECONDS = 60;
+
+function signEnter(payload: string): string {
+  // A different MAC input than session cookies, so an enter token is never a valid session cookie.
+  return createHmac("sha256", secret()).update(`enter:${payload}`).digest("base64url");
+}
+
+export function issueEnterToken(session: DemoSession, host: string): string {
+  const payload = b64url(
+    JSON.stringify({ sid: session.id, product: session.product, host, exp: Math.floor(Date.now() / 1000) + ENTER_SECONDS } satisfies EnterPayload),
+  );
+  return `${payload}.${signEnter(payload)}`;
+}
+
+/** Returns the session the token was minted for, if the token is genuine, fresh, for this host and the session is live. */
+export function redeemEnterToken(token: string | null | undefined, host: string): DemoSession | null {
+  if (!token) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(signEnter(payload));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as EnterPayload;
+    if (p.exp * 1000 < Date.now() || p.host !== host.split(":")[0].toLowerCase()) return null;
+    if (sessionLog().ended.has(p.sid)) return null;
+    const rec = latestRecord(p.sid);
+    if (!rec || rec.exp * 1000 < Date.now() || rec.product !== p.product) return null;
+    return { id: rec.id, product: rec.product, iat: rec.iat, exp: rec.exp };
+  } catch {
+    return null;
+  }
+}
+
+/** The signed session cookie value for an existing session (used by the handoff). */
+export function tokenForSession(s: DemoSession): string {
+  const payload = b64url(JSON.stringify({ id: s.id, product: s.product, iat: s.iat, exp: s.exp }));
+  return `${payload}.${sign(payload)}`;
 }
 
 /** Which product does a demo hostname belong to? */
@@ -100,7 +167,8 @@ export function cookieHeader(token: string, expSeconds: number): string {
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    `Expires=${new Date(expSeconds * 1000).toUTCString()}`,
+    // The cookie outlives the base session by the extension allowance; the sessions log decides validity.
+    `Expires=${new Date((expSeconds + demo.extendMinutes * 60) * 1000).toUTCString()}`,
   ];
   const domain = cookieDomain();
   if (domain) attrs.push(`Domain=${domain}`);
@@ -132,23 +200,96 @@ interface SessionRecord {
   iat: number;
   exp: number;
   ended?: boolean;
+  extended?: boolean;
 }
 
 const SESSIONS_FILE = "sessions.jsonl";
 
-export function activeSessions(product?: ProductId): SessionRecord[] {
-  const now = Math.floor(Date.now() / 1000);
+/** Parsed sessions log, re-read only when the file changes (the gateway asks on every request). */
+let logCache: { key: string; records: SessionRecord[]; ended: Set<string> } | null = null;
+
+function sessionLog() {
+  const file = path.join(dataDir(), SESSIONS_FILE);
+  let key = "none";
+  try {
+    const st = fs.statSync(file);
+    key = `${st.size}:${st.mtimeMs}`;
+  } catch {
+    /* no log yet */
+  }
+  if (logCache?.key === key) return logCache;
   const records = readJsonl<SessionRecord>(SESSIONS_FILE);
   const ended = new Set(records.filter((r) => r.ended).map((r) => r.id));
+  logCache = { key, records, ended };
+  return logCache;
+}
+
+export function activeSessions(product?: ProductId): SessionRecord[] {
+  const now = Math.floor(Date.now() / 1000);
+  const { records, ended } = sessionLog();
   const live = new Map<string, SessionRecord>();
   for (const r of records) {
-    if (r.ended) continue;
-    if (ended.has(r.id)) continue;
-    if (r.exp <= now) continue;
+    if (r.ended || ended.has(r.id) || r.exp <= now) continue;
     if (product && r.product !== product) continue;
     live.set(r.id, r);
   }
   return [...live.values()];
+}
+
+/** The newest live record of a session: an extension appends a record with a later `exp`. */
+function latestRecord(id: string): SessionRecord | undefined {
+  const { records, ended } = sessionLog();
+  if (ended.has(id)) return undefined;
+  for (let i = records.length - 1; i >= 0; i--) if (records[i].id === id && !records[i].ended) return records[i];
+  return undefined;
+}
+
+/**
+ * A cookie is honoured while its session is in the log, unexpired and not ended by the visitor.
+ * The log's `exp` wins over the cookie's, so an extension takes effect on every host at once.
+ */
+export function liveSession(token: string | undefined | null): DemoSession | null {
+  const session = parseToken(token);
+  if (!session || sessionLog().ended.has(session.id)) return null;
+  const rec = latestRecord(session.id);
+  const exp = rec ? rec.exp : session.exp;
+  if (exp * 1000 <= Date.now()) return null;
+  const extended = sessionLog().records.some((r) => r.id === session.id && r.extended);
+  return { ...session, exp, extended };
+}
+
+/**
+ * Add `demo.extendMinutes` to a live session, once. Refused when extensions are off, when the
+ * session already had its one, or when the product is full (so a waiting visitor gets the seat).
+ */
+export function extendSession(s: DemoSession): { ok: true; exp: number } | { ok: false; reason: "off" | "used" | "full" | "gone" } {
+  if (demo.extendMinutes <= 0) return { ok: false, reason: "off" };
+  const last = latestRecord(s.id);
+  if (!last || last.exp * 1000 <= Date.now()) return { ok: false, reason: "gone" };
+  if (sessionLog().records.some((r) => r.id === s.id && r.extended)) return { ok: false, reason: "used" };
+  if (capacity(s.product).available === 0) return { ok: false, reason: "full" };
+  const exp = last.exp + demo.extendMinutes * 60;
+  appendJsonl(SESSIONS_FILE, { id: s.id, product: s.product, iat: last.iat, exp, extended: true });
+  return { ok: true, exp };
+}
+
+/**
+ * Drop sessions that have expired (and the "ended" markers that only cancelled them), so the log
+ * does not grow without bound. Run at start-up; live sessions and their markers are kept.
+ */
+export function compactSessions(): number {
+  const file = path.join(dataDir(), SESSIONS_FILE);
+  if (!fs.existsSync(file)) return 0;
+  const now = Math.floor(Date.now() / 1000);
+  const { records } = sessionLog();
+  const liveIds = new Set(records.filter((r) => !r.ended && r.exp > now).map((r) => r.id));
+  const keep = records.filter((r) => liveIds.has(r.id));
+  if (keep.length === records.length) return 0;
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, keep.map((r) => JSON.stringify(r)).join("\n") + (keep.length ? "\n" : ""), { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  logCache = null;
+  return records.length - keep.length;
 }
 
 export function recordSession(s: DemoSession) {

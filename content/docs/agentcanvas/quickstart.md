@@ -11,7 +11,7 @@ This walkthrough runs the whole product on one computer with the local compose f
 > **Prerequisites**
 >
 > - Docker Desktop (Windows, macOS) or Docker Engine 24+ with the Compose v2 plugin (Linux).
-> - Your licence credentials for `registry.ownstack.example` and the compose bundle `ownstack-agentcanvas-compose.zip` from your licence email.
+> - Your licence credentials for `registry.ownkern.example` and the compose bundle `ownkern-agentcanvas-compose.zip` from your licence email.
 > - A local model server with a model that supports tool calling. This guide uses Ollama with `llama3.3`; LM Studio, vLLM and llama.cpp work the same way.
 > - About 12 GB of free disk for the images (the API image with every framework runtime is several GB) and 8 GB of RAM for the stack, plus whatever your model needs.
 > - Port 7777 free on the host.
@@ -28,8 +28,8 @@ Ollama listens on `http://localhost:11434`. The API container reaches it through
 ## 2. Unpack the bundle and sign in to the registry
 
 ```bash
-unzip ownstack-agentcanvas-compose.zip -d agentcanvas && cd agentcanvas
-docker login registry.ownstack.example
+unzip ownkern-agentcanvas-compose.zip -d agentcanvas && cd agentcanvas
+docker login registry.ownkern.example
 ```
 
 The bundle contains `infra/compose.local.yml`, `infra/compose.prod.yml`, `infra/.env.local.example`, `infra/.env.prod.example`, `infra/nginx.conf` and `infra/scripts/`.
@@ -45,8 +45,8 @@ Everything in it can be left empty. `WEB_PORT=7777` is the default; `AGENTCANVAS
 ## 4. Pull the images and start
 
 ```bash
-API_IMAGE=registry.ownstack.example/agentcanvas/api:0.28.1 \
-WEB_IMAGE=registry.ownstack.example/agentcanvas/web:0.28.1 \
+API_IMAGE=registry.ownkern.example/agentcanvas/api:0.32.3 \
+WEB_IMAGE=registry.ownkern.example/agentcanvas/web:0.32.3 \
 docker compose -f infra/compose.local.yml --env-file infra/.env.local up -d --wait
 ```
 

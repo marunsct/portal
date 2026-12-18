@@ -1,6 +1,6 @@
 ---
 title: Matura 0.3.0
-description: Identity and compliance release: MFA and sessions, per-tenant SSO and SCIM, agent identity, data rights, readiness and the trust page.
+description: "Identity and compliance release: MFA and sessions, per-tenant SSO and SCIM, agent identity, data rights, readiness and the trust page."
 order: 3
 updated: 2026-10-19
 ---

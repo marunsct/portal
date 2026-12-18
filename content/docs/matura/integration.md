@@ -1,6 +1,6 @@
 ---
 title: Integration
-description: How an application talks to Matura: tokens, the API, signed webhooks and the change feed, the SDKs, MCP and agents, SCIM and SSO, and exporting data.
+description: "How an application talks to Matura: tokens, the API, signed webhooks and the change feed, the SDKs, MCP and agents, SCIM and SSO, and exporting data."
 section: Matura
 order: 7
 updated: 2026-10-19

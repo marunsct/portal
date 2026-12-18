@@ -6,6 +6,7 @@ import { routes } from "./routes";
 import { matchPattern } from "./router";
 import { NotFound, Redirect, renderDocument, type PageContext, type PageMeta } from "./page";
 import { notFoundPage } from "@/src/pages/not-found";
+import { compactSessions } from "@/src/lib/demo";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOSTNAME ?? "0.0.0.0";
@@ -37,6 +38,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 const pageCache = new Map<string, { html: string; status: number }>();
@@ -52,7 +57,27 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return out;
 }
 
-function toWebRequest(req: http.IncomingMessage, url: URL): Request {
+class PayloadTooLarge extends Error {}
+
+/** Counts the bytes of a request body as they stream through and fails the read once the cap is passed. */
+function capBody(source: ReadableStream<Uint8Array>, state: { exceeded: boolean }): ReadableStream<Uint8Array> {
+  let total = 0;
+  return source.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > MAX_BODY_BYTES) {
+          state.exceeded = true;
+          controller.error(new PayloadTooLarge());
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+}
+
+function toWebRequest(req: http.IncomingMessage, url: URL, state: { exceeded: boolean }): Request {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
@@ -60,10 +85,13 @@ function toWebRequest(req: http.IncomingMessage, url: URL): Request {
   }
   const method = req.method ?? "GET";
   const hasBody = method !== "GET" && method !== "HEAD";
+  const declared = Number(req.headers["content-length"] ?? 0);
+  if (hasBody && declared > MAX_BODY_BYTES) throw new PayloadTooLarge();
   return new Request(url, {
     method,
     headers,
-    body: hasBody ? (Readable.toWeb(req) as unknown as ReadableStream) : undefined,
+    // The declared length can be absent (chunked) or a lie, so the cap is also enforced on the bytes read.
+    body: hasBody ? capBody(Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>, state) : undefined,
     // @ts-expect-error Node requires duplex for streaming bodies
     duplex: hasBody ? "half" : undefined,
   });
@@ -80,6 +108,27 @@ async function sendWebResponse(res: http.ServerResponse, out: Response) {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!res.hasHeader(k)) res.setHeader(k, v);
   const buf = Buffer.from(await out.arrayBuffer());
   res.end(buf);
+}
+
+/** Resolve a URL path under a root, refusing anything that escapes it. */
+function safeJoin(root: string, urlPath: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  if (decoded.includes("\0")) return null;
+  const file = path.join(root, path.normalize(decoded));
+  return file === root || file.startsWith(root + path.sep) ? file : null;
+}
+
+const MAX_BODY_BYTES = 256 * 1024;
+
+/** One JSON line per API call (no query string, no addresses). Health checks and status polls stay quiet. */
+function logApi(method: string, pathname: string, status: number, started: number) {
+  if (status < 400 && (pathname === "/healthz" || pathname === "/api/demo/status" || pathname === "/api/demo/verify")) return;
+  console.log(JSON.stringify({ t: new Date().toISOString(), method, path: pathname, status, ms: Date.now() - started }));
 }
 
 function serveFile(res: http.ServerResponse, file: string, cacheSeconds: number): boolean {
@@ -108,12 +157,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
   // Static assets
   if (pathname.startsWith("/assets/")) {
-    const file = path.join(ASSETS_DIR, path.normalize(pathname.slice("/assets/".length)));
-    if (file.startsWith(ASSETS_DIR) && serveFile(res, file, 31536000)) return;
+    const file = safeJoin(ASSETS_DIR, pathname.slice("/assets/".length));
+    if (file && serveFile(res, file, 31536000)) return;
   }
   if (pathname !== "/") {
-    const file = path.join(PUBLIC_DIR, path.normalize(pathname));
-    if (file.startsWith(PUBLIC_DIR) && serveFile(res, file, 3600)) return;
+    const file = safeJoin(PUBLIC_DIR, pathname);
+    if (file && serveFile(res, file, pathname.startsWith("/fonts/") ? 2592000 : 3600)) return;
   }
 
   for (const route of routes) {
@@ -127,10 +176,23 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         res.setHeader("Allow", Object.keys(route.methods).join(", "));
         return res.end("method not allowed");
       }
+      const started = Date.now();
+      const body = { exceeded: false };
       try {
-        const out = await handler(toWebRequest(req, url));
-        return await sendWebResponse(res, out);
+        const out = await handler(toWebRequest(req, url, body));
+        if (body.exceeded) throw new PayloadTooLarge(); // the handler swallowed the read error as a bad body
+        await sendWebResponse(res, out);
+        logApi(req.method ?? "GET", pathname, out.status, started);
+        return;
       } catch (err) {
+        if (err instanceof PayloadTooLarge) {
+          logApi(req.method ?? "GET", pathname, 413, started);
+          // Unread upload bytes remain on this connection: answer, then drop it so it cannot be reused.
+          res.writeHead(413, { "Content-Type": "text/plain", Connection: "close" });
+          res.end("payload too large", () => req.destroy());
+          return;
+        }
+        logApi(req.method ?? "GET", pathname, 500, started);
         console.error(`api ${pathname}:`, err);
         res.statusCode = 500;
         return res.end("internal error");
@@ -185,8 +247,26 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+  try {
+    const dropped = compactSessions();
+    if (dropped) console.log(`compacted sessions log: dropped ${dropped} finished records`);
+  } catch (err) {
+    console.error("could not compact the sessions log:", err);
+  }
   console.log(`portal listening on http://${HOST}:${PORT}`);
 });
 
-process.on("SIGTERM", () => server.close(() => process.exit(0)));
-process.on("SIGINT", () => server.close(() => process.exit(0)));
+function shutdown() {
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  // Do not hang on a stuck connection: Docker would kill us after 10 seconds anyway.
+  setTimeout(() => process.exit(0), 8000).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
+process.on("unhandledRejection", (reason) => console.error("unhandled rejection:", reason));
+process.on("uncaughtException", (err) => {
+  // State is unknown after this; exit and let the container restart policy bring us back.
+  console.error("uncaught exception:", err);
+  process.exit(1);
+});

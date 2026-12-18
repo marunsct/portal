@@ -1,4 +1,4 @@
-# Running the Ownstack portal and the product demos
+# Running the OwnKern portal and the product demos
 
 This guide takes you from a fresh checkout to:
 
@@ -31,7 +31,7 @@ breaks you know which stage it belongs to. The day-to-day runbook is
      │ portal  :3000    │      │ products, each in its own Docker Compose     │
      │ pages, docs,     │      │   DevFlow      :8000                         │
      │ demo sessions,   │      │   AgentCanvas  :7777                         │
-     │ support tickets  │      │   Matura       :8080  (+ Keycloak :8180)     │
+     │ support tickets  │      │   Matura       :6001  (+ Keycloak :6002)     │
      └──────────────────┘      └───────────┬────────────────────────────────┘
                                            │ OpenAI-compatible API
                                  ┌─────────▼─────────┐
@@ -149,8 +149,8 @@ curl -s http://localhost:11434/v1/models
 vllm serve <model> --host 0.0.0.0 --port 8001 --max-model-len 32768
 ```
 
-Use port 8001 or another free port: DevFlow uses 8000 and Matura 8080, which are vLLM's and
-llama.cpp's defaults.
+Use port 8001 or another free port: DevFlow uses 8000, which is vLLM's default (llama.cpp's
+8080 is also commonly taken). Matura uses the 6000 series (6001 API and portal, 6002 Keycloak).
 
 Note the model's exact name as the server reports it, and its context length.
 
@@ -160,12 +160,19 @@ In the portal's `.env`:
 
 ```env
 DEVFLOW_DEMO_PASSWORD=<choose a password visitors will see on the DevFlow launch page>
-DEMO_GATE_DISABLED=true
+# DEVFLOW_DEMO_USERNAME=demo      # only if the account on your DevFlow is not called "demo"
 ```
 
-`DEMO_GATE_DISABLED=true` is for local testing in Chrome only. Chromium refuses cookies
-scoped to `localhost`, so the demo gate cannot recognise you on `*.localhost`. To test the
-real gate locally, see §3.6.
+The gate works on plain `http://localhost` with no extra switch. Browsers refuse a cookie
+shared across `*.localhost`, so locally the launch page's **Open** button hands your session
+to the demo host with a one-minute, host-bound token (`/api/demo/open`, then
+`/__ownkern/enter` on the demo host) and each host keeps its own cookie. Always open a
+demo from that button; typing `devflow.demo.localhost` straight into the address bar sends
+you to the launch page because that host has not been given a session yet.
+
+The Matura demo signs in with development auth: its launch page shows the user id, email
+and name to type into Matura's sign-in page. That tenant is created by `scripts/products.sh`,
+or already exists on a Matura you started yourself.
 
 Restart the portal so it picks the values up:
 
@@ -236,7 +243,7 @@ finished result; it survives until the next reset.
 ```bash
 scripts/products.sh logs devflow      # or agentcanvas, matura
 scripts/products.sh down              # stop all three, keep data
-scripts/products.sh reset             # wipe demo data and start fresh
+CONFIRM_RESET=yes scripts/products.sh reset   # wipe the demo copies (ownkern-demo-* projects) and start fresh
 docker compose logs -f portal gateway
 ```
 
@@ -246,14 +253,32 @@ The gate (a signed cookie checked by Caddy on every demo request) needs a domain
 browser will set cookies on. Use a made-up one:
 
 ```bash
-sudo sh -c 'echo "127.0.0.1 ownstack.test www.ownstack.test devflow.demo.ownstack.test canvas.demo.ownstack.test matura.demo.ownstack.test id.demo.ownstack.test" >> /etc/hosts'
+sudo sh -c 'echo "127.0.0.1 ownkern.test www.ownkern.test devflow.demo.ownkern.test canvas.demo.ownkern.test matura.demo.ownkern.test id.demo.ownkern.test" >> /etc/hosts'
 ```
 
-In `.env`: `PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`,
-`DEMO_GATE_DISABLED=false`. Then `docker compose up -d` and open http://www.ownstack.test.
-Opening http://devflow.demo.ownstack.test without a session now sends you to the launch page.
+In `.env`: `PUBLIC_DOMAIN=ownkern.test`, `DEMO_ZONE=demo.ownkern.test`. Then
+`docker compose up -d` and open http://www.ownkern.test. Opening
+http://devflow.demo.ownkern.test without a session sends you to the launch page, and with
+one the shared parent-domain cookie lets you straight in.
+
+To rehearse HTTPS (Secure cookies, secure-context browser APIs that some products need), add
+`SITE_ADDRESS_PREFIX=` (empty), `DEMO_SCHEME=https` and `GATEWAY_LOCAL_CERTS=local_certs`;
+Caddy then signs with its own CA, which your browser will warn about.
+
+Automated checks drive a real Chrome through all of this and need no `/etc/hosts` edits:
+`E2E_DOMAIN=localhost node scripts/e2e-gate.mjs` (the default setup), the same without
+`E2E_DOMAIN` for the HTTPS rehearsal, `scripts/e2e-demos.mjs` (every demo opens cleanly) and
+`scripts/e2e-journeys.mjs` (signs in to each product and walks its first steps).
 
 ---
+
+### 3.7 Optional: the signed-in page `/apps` for organisation `demo`
+
+The site can act as the Matura organisation `demo`'s own portal: people sign in with their
+Matura account at `http://www.localhost/apps` and see their apps. It needs Matura in real
+sign-in mode (not the development mode the demo uses), registering the site in `demo`'s
+Settings → Portal, and the client id and secret in `.env`. The steps are in
+`docs/OPERATIONS.md` section 15.1. Without those settings nothing changes.
 
 ## 4. Stage 3: production on your own server and domain
 
@@ -263,13 +288,13 @@ Opening http://devflow.demo.ownstack.test without a session now sends you to the
 - 16 cores, 32 GB RAM, 200 GB SSD for the portal plus three demo products. The model server
   can be on the same machine (with a GPU) or another box on the private network.
 - Firewall: allow 22, 80 and 443 from the internet; **nothing else**. The products' ports
-  (8000, 7777, 8080, 8180, 8025, 8081) must stay private.
+  (8000, 7777, 6001 to 6006) must stay private.
 
 ```bash
 sudo ufw allow 22,80,443/tcp && sudo ufw enable
 ```
 
-Clone to `/opt/ownstack/portal` as a user in the `docker` group.
+Clone to `/opt/ownkern/portal` as a user in the `docker` group.
 
 ### 4.2 DNS
 
@@ -311,7 +336,7 @@ prices are placeholders.
 docker compose up -d --build
 MODEL_BASE_URL=http://<model-host>:<port>/v1 MODEL_NAME=<model> MODEL_CONTEXT_WINDOW=<n> \
   scripts/products.sh up
-sudo cp scripts/reset-demo.cron /etc/cron.d/ownstack-demo-reset   # edit path and user first
+sudo cp scripts/reset-demo.cron /etc/cron.d/ownkern-demo-reset   # edit path and user first
 ```
 
 ### 4.5 Check
@@ -334,9 +359,9 @@ Then walk through §3.4 on the real domain, from a phone as well as a laptop.
 | Update the portal | `git pull && docker compose up -d --build` |
 | Update the products | `scripts/products.sh up` (re-fetches the branches) |
 | Back up leads and tickets | `docker compose cp portal:/data ./backup-$(date +%F)` |
-| Read support tickets | `docker compose exec portal cat /data/tickets.jsonl` |
+| Read support tickets | `npm run tickets` (one line each), `npm run tickets -- <id>` for one in full |
 | Rotate the demo secret | change `DEMO_SESSION_SECRET`, `docker compose up -d` (ends all live sessions) |
-| Nightly reset | the cron file from §4.4, or `scripts/products.sh reset` by hand |
+| Nightly reset | the cron file from §4.4, or `CONFIRM_RESET=yes scripts/products.sh reset` by hand |
 
 More in [`OPERATIONS.md`](OPERATIONS.md): wildcard certificates, products on another
 machine, self-hosting the fonts, adding a product.
@@ -351,7 +376,7 @@ machine, self-hosting the fonts, adding a product.
 | Port 80 already in use | another web server is running | stop it, or set `HTTP_PORT=8088`; demo links assume port 80, so prefer freeing it |
 | Portal build fails at `npm install` | registry unreachable, or a newer dependency release changed behaviour | retry; if it persists, pin exact versions in `package.json` (built and tested with react 19.2, marked 18, esbuild 0.28; gray-matter 4 is the current release), run `npm install` once and commit the generated `package-lock.json` |
 | Gateway container restarts | Caddyfile error | `docker compose logs gateway`; the message names the line |
-| Demo host keeps sending you back to the launch page | cookie not reaching the demo host | locally: `DEMO_GATE_DISABLED=true` or §3.6; in production: check `DEMO_ZONE` is `demo.<PUBLIC_DOMAIN>` and that you are on https |
+| Demo host keeps sending you back to the launch page | cookie not reaching the demo host | locally: open the demo from the launch page's **Open** button (§3.2), not by typing the address; in production: check `DEMO_ZONE` is `demo.<PUBLIC_DOMAIN>` and that you are on https |
 | Rack lights stay grey or red | the portal cannot reach a product | `scripts/products.sh status`; check `*_UPSTREAM` in `.env`; on Linux `host.docker.internal` needs the `extra_hosts` entry already in the compose file |
 | DevFlow run fails immediately with a model error | containers cannot reach the model server | from the host: `docker compose -f scripts/products/devflow/docker-compose.yml exec app curl -s $MODEL_BASE_URL/models`; make sure the server listens on 0.0.0.0, not 127.0.0.1 |
 | DevFlow fails part-way with context-length errors | `MODEL_CONTEXT_WINDOW` larger than what the server loaded | set it to the real value in `scripts/products/devflow/.env`, then `scripts/products.sh up` |

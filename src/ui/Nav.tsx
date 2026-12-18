@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Link from "./Link";
 import { Logo } from "./Logo";
 import styles from "./Nav.module.css";
+import { maturaPortal } from "@/site.config";
 
 const links = [
   { href: "/products", label: "Products" },
@@ -12,8 +13,10 @@ const links = [
   { href: "/support", label: "Support" },
 ];
 
-export function Nav({ pathname }: { pathname: string }) {
+/** `apps`: the Matura integration is on, so the signed-in page /apps is linked (src/lib/matura.ts). */
+export function Nav({ pathname, apps }: { pathname: string; apps?: boolean }) {
   const [open, setOpen] = useState(false);
+  const items = apps ? [...links, { href: "/apps", label: maturaPortal.navLabel }] : links;
 
   useEffect(() => {
     if (!open) return;
@@ -25,11 +28,11 @@ export function Nav({ pathname }: { pathname: string }) {
   return (
     <header className={styles.nav}>
       <div className={`container ${styles.inner}`}>
-        <Link href="/" aria-label="Home" className={styles.brand}>
+        <Link href="/" aria-label="OwnKern home" className={styles.brand}>
           <Logo />
         </Link>
         <nav id="primary-nav" aria-label="Primary" className={`${styles.links} ${open ? styles.open : ""}`}>
-          {links.map((l) => {
+          {items.map((l) => {
             const active = pathname === l.href || pathname.startsWith(l.href + "/");
             return (
               <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined} className={styles.link}>

@@ -30,7 +30,7 @@ Fix: check both URLs. For a fresh evaluation stack, `docker compose down -v` and
 
 **`keyfunc` error at start-up, or `maturad` hangs before `listening`**
 Cause: `MATURA_JWKS_URL` (or the issuer's `/protocol/openid-connect/certs`) is unreachable from the container, typically because `MATURA_ISSUER` is a public hostname the container cannot resolve.
-Fix: set `MATURA_JWKS_URL=http://keycloak:8180/realms/matura/protocol/openid-connect/certs` and keep `MATURA_ISSUER` public.
+Fix: set `MATURA_JWKS_URL=http://keycloak:6002/realms/matura/protocol/openid-connect/certs` and keep `MATURA_ISSUER` public.
 
 ## Health and proxy
 

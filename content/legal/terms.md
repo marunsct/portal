@@ -6,7 +6,7 @@ updated: 2026-10-19
 ---
 
 These terms govern your use of this website and the hosted demonstration environments
-("demos") operated by Ownstack K.K. ("we", "us"). Use of licensed software is governed
+("demos") operated by OwnKern K.K. ("we", "us"). Use of licensed software is governed
 separately by the [licence agreement](/legal/eula).
 
 ## 1. The website
@@ -37,7 +37,7 @@ optional launch form is used as described in the [privacy policy](/legal/privacy
 
 ## 4. Intellectual property
 
-The products, the documentation, this website and the names Ownstack, DevFlow, AgentCanvas
+The products, the documentation, this website and the names OwnKern, DevFlow, AgentCanvas
 and Matura are our property or used under licence. Third-party names belong to their owners.
 Output you generate in a demo with your own inputs is yours.
 
@@ -61,4 +61,4 @@ Continued use after a change means you accept it.
 These terms are governed by the laws of Japan. Disputes are subject to the exclusive
 jurisdiction of the Tokyo District Court.
 
-Questions: hello@ownstack.example.
+Questions: hello@ownkern.example.

@@ -1,12 +1,15 @@
 ---
 title: Can I see the source code?
-description: Yes. DevFlow and AgentCanvas are source-available under the Fair Core License; Matura's core is Apache-2.0.
+description: Yes. DevFlow's repository is public; AgentCanvas and Matura are available for review on request. Licences are the Fair Core License and Apache-2.0.
 section: Licensing
 order: 10
 updated: 2026-10-20
 ---
 
-The source of every product is public.
+You can read the source of every product before you buy.
+
+- **DevFlow:** the repository is public on [GitHub](https://github.com/marunsct/DevFlow).
+- **AgentCanvas and Matura:** the repositories are not published yet. [Ask us](/support?topic=sales) and we will give your security team read access to the release you are evaluating.
 
 | Product | Licence | What it means for you |
 |---|---|---|
@@ -14,7 +17,7 @@ The source of every product is public.
 | AgentCanvas | Fair Core License (FCL-1.0-ALv2) | As above. |
 | Matura | Apache-2.0 core, SDKs and conformance CLI | Use, modify and redistribute freely. The commercial enterprise pack (Japan control packs, enterprise-managed authorization, evidence connectors, support) is licensed separately. |
 
-Why this model: your security team can audit everything you run before you sign, and the
+Why this model: your security team can audit everything you run before you sign (see above for how), and the
 two-year conversion means you can keep running and maintaining what you depend on even if
 we stop. Enterprise agreements can add escrow for work that has not been released yet.
 

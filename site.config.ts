@@ -10,24 +10,24 @@
 const env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {};
 
 export const company = {
-  // Working name. Alternatives considered: "Localhost Works", "Homeground AI", "Keelstack".
-  name: "Ownstack",
-  legalName: "Ownstack K.K.",
-  tagline: "Ship AI-built software you can prove.",
+  // "Own the kernel": control every layer, host all of it yourself, use local AI.
+  name: "OwnKern",
+  legalName: "OwnKern K.K.",
+  tagline: "Own every layer. Run it on your hardware.",
   shortPitch:
-    "Self-hosted, offline-licensed software that builds, tests and governs AI-written code and agents inside your perimeter, on the models your data allows, with proof at every step.",
+    "Self-hosted software for developers and companies that want to control everything: build tested software with local AI, design agents you can take anywhere, and make any app enterprise-ready with identity and multi-tenancy. Offline-licensed, no telemetry, no lock-in.",
   founded: 2026,
   location: "Tsukuba, Japan",
   // Public contact addresses. Change these before going live.
   emails: {
-    hello: "hello@ownstack.example",
-    sales: "sales@ownstack.example",
-    support: "support@ownstack.example",
-    security: "security@ownstack.example",
+    hello: "hello@ownkern.example",
+    sales: "sales@ownkern.example",
+    support: "support@ownkern.example",
+    security: "security@ownkern.example",
   },
   github: "https://github.com/marunsct",
   // Public domain the portal is served from. Used in canonical links and metadata.
-  domain: env.PUBLIC_DOMAIN ?? "ownstack.example",
+  domain: env.PUBLIC_DOMAIN ?? "ownkern.example",
 };
 
 /** Demo hosts: one hostname per product, under the demo sub-zone. */
@@ -35,9 +35,11 @@ export const demo = {
   zone: env.DEMO_ZONE ?? `demo.${company.domain}`,
   scheme: env.DEMO_SCHEME ?? "https",
   sessionMinutes: Number(env.DEMO_SESSION_MINUTES ?? 45),
+  /** One extension per session, in minutes; 0 turns the "add time" button off. */
+  extendMinutes: Number(env.DEMO_EXTEND_MINUTES ?? 15),
   maxConcurrent: Number(env.DEMO_MAX_CONCURRENT ?? 5),
   requireEmail: (env.DEMO_REQUIRE_EMAIL ?? "false") === "true",
-  cookieName: "ownstack_demo",
+  cookieName: "ownkern_demo",
   hosts: {
     devflow: "devflow",
     agentcanvas: "canvas",
@@ -45,6 +47,22 @@ export const demo = {
     // Keycloak for the Matura demo; not a product, but needs a host of its own.
     id: "id",
   } as const,
+};
+
+/**
+ * The signed-in page /apps: people of a Matura organisation sign in with Matura and open their apps. Off unless
+ * MATURA_PORTAL_CLIENT_ID is set; every other setting (client secret, issuer, addresses, PORTAL_SESSION_SECRET) is
+ * read on the server only, in src/lib/matura.ts. See .env.example and docs/OPERATIONS.md.
+ */
+export const maturaPortal = {
+  /** The Matura organisation whose portal this site is, when MATURA_ORGANISATION is not set. */
+  defaultOrganisation: "demo",
+  navLabel: "My apps",
+  scope: "openid profile email",
+  /** A session ends after this long without a visit... */
+  sessionIdleMinutes: 120,
+  /** ...and after this long in any case (sooner when Matura's own session ends). */
+  sessionMaxHours: 12,
 };
 
 export function demoUrl(product: keyof typeof demo.hosts): string {
@@ -86,10 +104,10 @@ export const plans = [
     name: "Business",
     price: "from ¥900,000",
     period: "per year, suite",
-    summary: "The suite on up to three nodes, with one control plane for identity, tenancy, audit and evidence.",
+    summary: "The suite on up to three nodes, with Matura for identity, multi-tenancy, audit and evidence.",
     includes: [
       "DevFlow and AgentCanvas on up to three GPU nodes",
-      "Matura control plane: SSO/SCIM, tenants, hash-chained audit",
+      "Matura: SSO/SCIM, multi-tenancy, hash-chained audit",
       "Per-run evidence packs: acceptance results, decisions, model provenance",
       "Priority support, next business day, named engineer",
     ],

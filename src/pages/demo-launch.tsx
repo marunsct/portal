@@ -1,15 +1,18 @@
 import type { Page, PageContext } from "@/src/server/page";
 import { NotFound } from "@/src/server/page";
 import Link from "@/src/ui/Link";
-import { capacity, verifyToken } from "@/src/lib/demo";
+import { capacity, liveSession } from "@/src/lib/demo";
+import { productHealth } from "@/src/lib/health";
 import { productById, type ProductId } from "@/src/lib/products";
 import { demo, demoUrl } from "@/site.config";
 import { SessionTimer } from "@/src/ui/SessionTimer";
 import { Island } from "@/src/ui/Island";
+import { CopyButton } from "@/src/ui/CopyButton";
 import styles from "./launch.module.css";
 
-const demoPasswordEnv: Partial<Record<ProductId, string>> = {
-  devflow: "DEVFLOW_DEMO_PASSWORD",
+/** Credentials the operator can override per host: the product's own instance decides what works. */
+const demoCredentialEnv: Partial<Record<ProductId, Record<string, string>>> = {
+  devflow: { Username: "DEVFLOW_DEMO_USERNAME", Password: "DEVFLOW_DEMO_PASSWORD" },
 };
 
 export const demoLaunchPage: Page = {
@@ -19,25 +22,30 @@ export const demoLaunchPage: Page = {
   return p ? { title: `${p.name} demo`, description: `Start a ${demo.sessionMinutes}-minute hosted session of ${p.name}.` } : {};
   },
   cache: false,
-  render: (ctx: PageContext) => {
+  render: async (ctx: PageContext) => {
   const { slug } = ctx.params;
   const sp = ctx.search;
   const p = productById[slug as ProductId];
   if (!p) throw new NotFound();
 
-  const session = verifyToken(ctx.cookies[demo.cookieName]);
+  const session = liveSession(ctx.cookies[demo.cookieName]);
   const active = session && session.product === p.id ? session : null;
   const cap = capacity(p.id);
+  const offline = (await productHealth(p.id)) === "down";
   const target = demoUrl(p.demoHostKey);
 
   const credentials =
     p.demo.credentials?.map((c) => {
+      const envName = demoCredentialEnv[p.id]?.[c.label];
+      const value = envName ? process.env[envName] : undefined;
       if (c.label === "Password") {
-        const envName = demoPasswordEnv[p.id];
-        const value = envName ? process.env[envName] : undefined;
-        return { label: c.label, value: active ? (value ?? "not configured on this host") : "shown once your session starts" };
+        return {
+          label: c.label,
+          value: active ? (value ?? "not set up on this server yet; please contact us") : "shown once your session starts",
+          copyable: Boolean(active && value),
+        };
       }
-      return c;
+      return { label: c.label, value: value ?? c.value, copyable: Boolean(active) };
     }) ?? [];
 
   return (
@@ -56,6 +64,14 @@ export const demoLaunchPage: Page = {
         </div>
       </section>
 
+      {offline && !active && (
+        <div className="container">
+          <p className="notice notice--amber">
+            {p.name} is offline on our side right now, so a session would not get you anywhere. Try again in a few minutes, or{" "}
+            <Link href="/support?topic=demo">tell us</Link> if it stays down.
+          </p>
+        </div>
+      )}
       {sp.reason === "expired" && !active && (
         <div className="container">
           <p className="notice notice--amber">Your previous session ended. Start a new one below.</p>
@@ -74,11 +90,11 @@ export const demoLaunchPage: Page = {
 
       <section className="section">
         <div className="container split">
-          <aside className="stack" style={{ ["--stack-gap" as string]: "1.4rem" }}>
+          <aside className={`stack ${styles.aside}`} style={{ ["--stack-gap" as string]: "1.4rem" }}>
             {active ? (
               <div className={`panel ${styles.sessionPanel}`}>
-                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp }} />
-                <a href={target} target="_blank" rel="noopener" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }}>
+                <Island name="SessionTimer" component={SessionTimer} props={{ exp: active.exp, serverNow: Date.now(), extendMinutes: demo.extendMinutes, extended: Boolean(active.extended) }} />
+                <a href={`/api/demo/open?product=${p.id}`} target="_blank" rel="noopener" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }}>
                   Open {p.name} in a new tab
                 </a>
                 <p className="small muted mono" style={{ wordBreak: "break-all" }}>
@@ -89,7 +105,10 @@ export const demoLaunchPage: Page = {
                     {credentials.map((c) => (
                       <div key={c.label}>
                         <dt>{c.label}</dt>
-                        <dd className="mono">{c.value}</dd>
+                        <dd>
+                          <span className="mono">{c.value}</span>
+                          {c.copyable && <Island name="CopyButton" component={CopyButton} props={{ value: c.value, label: c.label.toLowerCase() }} />}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -129,7 +148,7 @@ export const demoLaunchPage: Page = {
                       </label>
                     </>
                   )}
-                  <button type="submit" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }} disabled={cap.available === 0}>
+                  <button type="submit" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }} disabled={cap.available === 0 || offline}>
                     Start a {demo.sessionMinutes}-minute session
                   </button>
                   <p className="small muted">

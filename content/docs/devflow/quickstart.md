@@ -17,7 +17,7 @@ handover zip. Expect the run itself to take one to two hours on a mid-size local
 >   coding-capable model loaded and tool calling enabled. 32k tokens of context or more
 >   is strongly recommended; 8k is the minimum the settings page accepts.
 > - Your licence email: registry credentials and the compose bundle
->   `ownstack-devflow-<version>-compose.zip`.
+>   `ownkern-devflow-<version>-compose.zip`.
 > - About 12 GB of free disk for the image, Postgres and the first few workspaces.
 > - A machine with at least 4 CPUs and 12 GB RAM free for the containers, on top of
 >   whatever your model server needs.
@@ -25,8 +25,8 @@ handover zip. Expect the run itself to take one to two hours on a mid-size local
 ## 1. Unpack the bundle and sign in to the registry
 
 ```bash
-unzip ownstack-devflow-<version>-compose.zip -d devflow && cd devflow
-docker login registry.ownstack.example -u <licensee-id>
+unzip ownkern-devflow-<version>-compose.zip -d devflow && cd devflow
+docker login registry.ownkern.example -u <licensee-id>
 ```
 
 ## 2. Create the environment file

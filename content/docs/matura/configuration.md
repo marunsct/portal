@@ -13,11 +13,11 @@ updated: 2026-10-19
 | Variable | Default | Meaning |
 |---|---|---|
 | `MATURA_ENV` | `production` | `development`, `staging` or `production`. Only `development` allows `MATURA_AUTH=dev`, plain-`http://` webhook and identity-provider URLs, and a missing `MATURA_KEK`. The readiness control `install-production` fails on `development`. |
-| `MATURA_HTTP_ADDR` | `:8080` | Listener for the API, the portal and every public page. |
+| `MATURA_HTTP_ADDR` | `:6001` | Listener for the API, the portal and every public page. |
 | `MATURA_DATABASE_URL` | required | Postgres URL for the runtime role (`matura_app`), which must not have `BYPASSRLS`. If the URL does not set `pool_max_conns`, `maturad` adds nine connections above pgx's default so the background leaders cannot starve requests. |
 | `MATURA_MIGRATE_DATABASE_URL` | unset | Owner-role URL. When set, migrations run at start-up and table privileges are granted to `MATURA_RUNTIME_ROLE`. Leave it unset on replicas that must never migrate. |
 | `MATURA_RUNTIME_ROLE` | `matura_app` | The role that receives table privileges after migrations. |
-| `MATURA_PUBLIC_URL` | `http://localhost:8080` | The origin people reach `maturad` on. Used for invitation links, the OAuth protected-resource metadata and the `install-tls` control. |
+| `MATURA_PUBLIC_URL` | `http://localhost:6001` | The origin people reach `maturad` on. Used for invitation links, the OAuth protected-resource metadata and the `install-tls` control. |
 | `MATURA_INVITE_ACCEPT_URL` | `<MATURA_PUBLIC_URL>/invitations/accept` | Page invitation links open. Set it only if you host your own accept page. |
 | `MATURA_EVENT_SOURCE` | `matura://installation/main` | CloudEvents `source` on every event this installation emits. |
 | `MATURA_TENANT_DELETE_GRACE` | `720h` | How long a deleted tenant can be restored before the purger removes it. A Go duration; `0` purges at the next pass. |
@@ -43,10 +43,10 @@ Keycloak container variables set by the bundle:
 
 | Variable | Meaning |
 |---|---|
-| `MATURA_URL` | Where the extension reaches `maturad` (`http://maturad:8080`). |
+| `MATURA_URL` | Where the extension reaches `maturad` (`http://maturad:6001`). |
 | `MATURA_INTERNAL_TOKEN`, `MATURA_KEYCLOAK_CLIENT_SECRET` | Same values as `maturad`; the realm import substitutes the client secret. |
 | `MATURA_KEYCLOAK_SMTP_HOST`, `_PORT`, `_FROM` | The realm's SMTP server for verification and reset emails. Defaults `mailpit`, `1025`, `no-reply@matura.local`. |
-| `KC_HOSTNAME`, `KC_HTTP_PORT`, `KC_DB`, `KC_DB_URL`, `KC_DB_USERNAME`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` | Standard Keycloak settings. The bundle uses port `8180`. |
+| `KC_HOSTNAME`, `KC_HTTP_PORT`, `KC_DB`, `KC_DB_URL`, `KC_DB_USERNAME`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` | Standard Keycloak settings. The bundle uses port `6002`. |
 
 ## Secrets and encryption
 
@@ -66,7 +66,7 @@ Keycloak container variables set by the bundle:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MATURA_OPENFGA_URL` | unset | OpenFGA HTTP API, e.g. `http://openfga:8080`. Unset: the `:check`, `:batch-check`, `:list-objects` and `/relations` endpoints answer `501` and the syncer does not run. |
+| `MATURA_OPENFGA_URL` | unset | OpenFGA HTTP API, e.g. `http://openfga:6004`. Unset: the `:check`, `:batch-check`, `:list-objects` and `/relations` endpoints answer `501` and the syncer does not run. |
 | `MATURA_OPENFGA_TOKEN` | unset | Preshared key, if OpenFGA requires one. |
 | `MATURA_OPENFGA_STORE` | `matura` | Name of the installation's store; created if missing. |
 
@@ -74,7 +74,7 @@ Keycloak container variables set by the bundle:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MATURA_METRICS_ADDR` | `:9090` | Separate listener for `GET /metrics`. Set to an empty string to turn it off (which fails the `install-metrics` control). |
+| `MATURA_METRICS_ADDR` | `:6006` | Separate listener for `GET /metrics`. Set to an empty string to turn it off (which fails the `install-metrics` control). |
 | `MATURA_TRUST_PAGE` | `off` | `on` serves `/trust` and `/trust.json`; anything else than `on`/`off`/`true`/`false`/`1`/`0` is an error. |
 | `MATURA_SECURITY_CONTACT` | unset | Address shown on the trust page for security reports. |
 
@@ -86,7 +86,7 @@ Matura runs no user code and has no sandbox settings. The `maturad` image is a s
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `MATURA_URL` | `matura check`, `scripts/backup.sh --report` | `maturad`'s address (default `http://localhost:8080`). |
+| `MATURA_URL` | `matura check`, `scripts/backup.sh --report` | `maturad`'s address (default `http://localhost:6001`). |
 | `MATURA_TOKEN` | `matura check`, `backup.sh --report` | An operator's access token. |
 | `MATURA_DEV_USER` | `matura check` | Development installs only: a UUID sent as `X-Matura-Dev-User` with `X-Matura-Dev-Operator: true`. |
 | `MATURA_BACKUP_URL` | `scripts/backup.sh` | Superuser or owner URL without a database name. |

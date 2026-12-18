@@ -39,6 +39,7 @@ export function readJsonl<T>(file: string): T[] {
 const buckets = new Map<string, { count: number; reset: number }>();
 export function rateLimited(key: string, limit = 10, windowMs = 60_000): boolean {
   const now = Date.now();
+  if (buckets.size > 5000) for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k);
   const b = buckets.get(key);
   if (!b || b.reset < now) {
     buckets.set(key, { count: 1, reset: now + windowMs });

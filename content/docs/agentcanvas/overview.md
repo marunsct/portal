@@ -12,7 +12,7 @@ AgentCanvas is a self-hosted visual builder for AI agents and agentic workflows.
 
 The design rule that shapes everything else: **there is no hidden runtime.** The canvas is stored as a JSON document (the workflow IR). The IR is validated (about 70 rules), compiled to framework-native code you can read on the **Code** tab, and exported as a standalone project. What you export is what runs.
 
-AgentCanvas ships as container images from the Ownstack registry and runs on your own hardware. Models can be anything: hosted providers, or Ollama, LM Studio, vLLM and llama.cpp on your own machines.
+AgentCanvas ships as container images from the OwnKern registry and runs on your own hardware. Models can be anything: hosted providers, or Ollama, LM Studio, vLLM and llama.cpp on your own machines.
 
 ## Who it is for
 
@@ -41,8 +41,9 @@ AgentCanvas ships as container images from the Ownstack registry and runs on you
 
 | Service | Image | Role |
 |---|---|---|
-| `web` | `registry.ownstack.example/agentcanvas/web:<version>` | nginx (unprivileged, port 8080) serving the React single-page app and proxying `/api/` to the API with the prefix stripped. Sends a strict Content-Security-Policy and rate-limits public endpoints. |
-| `api` | `registry.ownstack.example/agentcanvas/api:<version>` | FastAPI on uvicorn, port 8000. Control plane, run engine, code generation, Copilot, evaluation jobs, retention, hand-over. Stateless; two replicas in the production compose file. |
+| `web` | `registry.ownkern.example/agentcanvas/web:<version>` | nginx (unprivileged, port 8080) serving the React single-page app and proxying `/api/` to the API with the prefix stripped. Sends a strict Content-Security-Policy and rate-limits public endpoints. |
+| `api` | `registry.ownkern.example/agentcanvas/api:<version>` | FastAPI on uvicorn, port 8000. Control plane, run engine, code generation, Copilot, evaluation jobs, retention, hand-over. Stateless; two replicas in the production compose file. |
+| `sandbox` | same as `api` | Runs workspace code for the API (`AGENTCANVAS_SCRIPT_EXECUTION=remote`, the production default): read-only root, no capabilities, no database credentials or keys, and an internal network only the API shares. The API sends it a project's files and one function call; it unpacks them in a fresh directory, runs the call with the usual limits and no network, returns the result and deletes the directory. |
 | `migrate` | same as `api` | One-shot: `alembic upgrade head`, then creates the API's ordinary database role (production compose only). |
 | `postgres` | `pgvector/pgvector:pg16` | Control tables, LangGraph checkpoints and store, memory vectors, audit log. Row-level security on 35 tables. |
 | `workspaces` volume | – | One git repository per project, mounted at `/data/workspaces` and shared by API replicas. |
@@ -74,15 +75,12 @@ Non-LangGraph frameworks run in their own Python environments inside the API ima
 
 ## Current status and limitations
 
-Version 0.28.1 (2026-10-18). The product moves fast: 36 release lines since the first MVP in early October 2026. The following come from the project's own handover and review notes and are worth knowing before you evaluate.
+Version 0.32.3 (2026-10-20). The product moves fast: 43 release lines since the first MVP in early October 2026. The following come from the project's own handover and review notes and are worth knowing before you evaluate.
 
-- **Framework fidelity is uneven.** Only LangGraph runs every block. Strands, LlamaIndex, the Microsoft Agent Framework, Pydantic AI, Agno and Mastra run on AgentCanvas's own "superstep" flow engine rather than the framework's native graph. Node policies (retry, timeout, error route) are ignored without a warning outside LangGraph. Mastra prompt templates use Nunjucks and differ from Jinja in places.
-- **Paused runs on non-LangGraph frameworks live in one API process's memory.** Run `API_REPLICAS=1` for those until paused state moves to the database. Flow engines run parallel branches one after another.
-- **The `subprocess` sandbox is limits only, not isolation.** It is the production default. Use `AGENTCANVAS_SCRIPT_EXECUTION=docker` for code you do not trust. Workers inherit the server environment and have no run timeout.
-- **No request body size limit in the API** beyond nginx's `client_max_body_size 20m`.
-- **No sub-path hosting.** The web app assumes it is the root of its origin. Give it its own hostname. The strict CSP (`frame-ancestors 'self'`) means the app cannot be embedded in another site's iframe; only `/s/<token>` share pages allow framing.
+- **Framework fidelity is uneven.** Only LangGraph runs every block. Strands, LlamaIndex, the Microsoft Agent Framework, Pydantic AI, Agno and Mastra run on AgentCanvas's own "superstep" flow engine rather than the framework's native graph. Node policies (retry, timeout, error route) are not applied outside LangGraph; the editor warns about it (P007) since 0.29.0. Mastra prompt templates use Nunjucks and differ from Jinja in places.
+- **The `subprocess` sandbox is limits only, not isolation.** The production compose file and Helm chart default to the `remote` sandbox service instead, which has no database credentials, keys or network. Egress allow-lists in a project's `sandbox.json` are enforced only by the `langsmith` mode; the editor warns when another mode cannot honour them.
+- **No sub-path hosting.** The web app assumes it is the root of its origin. Give it its own hostname. The strict CSP (`frame-ancestors 'self'`) means the app cannot be embedded in another site's iframe; only `/s/<token>` share pages allow framing, and since 0.30.0 each link can list the sites allowed to frame it (until a link lists some, any site may).
 - **Members are not migrated between `oidc` and `matura` modes.**
-- **Known web-app gaps:** hand-written response types, canvas re-renders on every streamed token, partial keyboard access.
 - The production compose file defaults to `AGENTCANVAS_SEED_DEV_DATA=true` and `AGENTCANVAS_EDITION=dev`; set them deliberately.
 
 The [troubleshooting](/docs/agentcanvas/troubleshooting) page lists the symptoms each of these produces. Start with the [quickstart](/docs/agentcanvas/quickstart) to see it run, then the [installation](/docs/agentcanvas/installation) page for a server.

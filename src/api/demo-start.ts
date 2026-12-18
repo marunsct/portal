@@ -1,5 +1,5 @@
 import { redirect } from "@/src/server/respond";
-import { capacity, cookieHeader, issueSession, recordSession } from "@/src/lib/demo";
+import { capacity, cookieHeader, endSession, issueSession, readCookie, recordSession, liveSession } from "@/src/lib/demo";
 import { productById, type ProductId } from "@/src/lib/products";
 import { appendJsonl, rateLimited } from "@/src/lib/store";
 import { demo, demoUrl } from "@/site.config";
@@ -17,11 +17,18 @@ export async function POST(req: Request) {
 
   const contentType = req.headers.get("content-type") ?? "";
   let fields: Record<string, string> = {};
-  if (contentType.includes("application/json")) {
-    fields = (await req.json()) as Record<string, string>;
-  } else {
-    const form = await req.formData();
-    for (const [k, v] of form.entries()) fields[k] = String(v);
+  try {
+    if (contentType.includes("application/json")) {
+      const body = await req.json();
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        for (const [k, v] of Object.entries(body)) fields[k] = String(v ?? "");
+      }
+    } else {
+      const form = await req.formData();
+      for (const [k, v] of form.entries()) fields[k] = String(v);
+    }
+  } catch {
+    return Response.json({ error: "Could not read the request body." }, { status: 400 });
   }
 
   const product = fields.product as ProductId;
@@ -38,6 +45,15 @@ export async function POST(req: Request) {
       return Response.json({ error: "A valid email address is required to start a demo." }, { status: 400 });
     }
   }
+
+  // A visitor holds at most one seat: reuse a live session for this product, release any other.
+  const existing = liveSession(readCookie(req.headers.get("cookie")));
+  if (existing?.product === product) {
+    const back = new URL(`/demo/${product}`, req.url);
+    back.searchParams.set("started", "1");
+    return redirect(back, 303);
+  }
+  if (existing) endSession(existing.id, existing.product);
 
   const cap = capacity(product);
   if (cap.available === 0) {

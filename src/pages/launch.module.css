@@ -1,8 +1,12 @@
 .sessionPanel {
   display: grid;
   gap: 16px;
-  position: sticky;
-  top: 92px;
+}
+@media (min-width: 901px) {
+  .aside {
+    position: sticky;
+    top: 92px;
+  }
 }
 .creds {
   margin: 0;
@@ -23,6 +27,10 @@
 .creds dd {
   margin: 0;
   word-break: break-all;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
 }
 .list {
   margin: 0;

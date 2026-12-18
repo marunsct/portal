@@ -18,7 +18,8 @@ export interface Product {
   audience: string;
   status: "early access" | "beta" | "general availability";
   version: string;
-  repo: { url: string; branch: string };
+  /** `public: false` while the repository is private: the site then links to the source-access page instead of a 404. */
+  repo: { url: string; branch: string; public: boolean };
   licence: string;
   port: number; // user-facing container port
   demoHostKey: "devflow" | "agentcanvas" | "matura";
@@ -64,11 +65,11 @@ export const products: Product[] = [
       "Technical founders and product owners who want a verified codebase from a specification, and platform teams that cannot send code to a hosted coding agent.",
     status: "early access",
     version: "harness-hardening-session",
-    repo: { url: "https://github.com/marunsct/DevFlow", branch: "harness-hardening-session" },
+    repo: { url: "https://github.com/marunsct/DevFlow", branch: "harness-hardening-session", public: true },
     licence: "Fair Core License (FCL-1.0-ALv2); each release becomes Apache-2.0 after two years",
     port: 8000,
     demoHostKey: "devflow",
-    color: "#1f3fc4",
+    color: "#0a5cff",
     how: [
       {
         title: "Brief in",
@@ -180,13 +181,13 @@ export const products: Product[] = [
     description: [
       "AgentCanvas is a canvas where blocks are agents, model calls, routers, tools, MCP servers, approvals, memory and safety guards. Wire them together and the backend compiles the picture into an idiomatic project for the framework you chose: LangGraph by default, or the OpenAI Agents SDK, CrewAI, Google ADK, Pydantic AI, Agno, Microsoft Agent Framework, Strands, LlamaIndex or Mastra.",
       "There is no hidden runtime. What you export is what runs. The same canvas gives you durable runs with time travel and forking, an evaluation studio with release gates, semantic versions with drawn diffs, and one-click publishing as an API, an MCP server, an A2A agent, a share page or an embeddable widget.",
-      "It imports Langflow, Flowise and n8n files, ships with 27 templates and a copilot that proposes changes you accept, and it treats local models as first-class citizens rather than a footnote. In 2026 three hosted builders shut down and their users had no code to take with them; AgentCanvas exists so that never happens to yours.",
+      "It imports Langflow, Flowise and n8n files, ships with 38 templates and a copilot that proposes changes you accept, and it treats local models as first-class citizens rather than a footnote. In 2026 three hosted builders shut down and their users had no code to take with them; AgentCanvas exists so that never happens to yours.",
     ],
     audience:
       "Builders and small teams who want to design agents visually but refuse to be locked into a proprietary engine, and teams that need evaluation and governance before an agent reaches production.",
     status: "beta",
-    version: "0.28.1",
-    repo: { url: "https://github.com/marunsct/AgentCanvas", branch: "main" },
+    version: "0.32.3",
+    repo: { url: "https://github.com/marunsct/AgentCanvas", branch: "main", public: false },
     licence: "Fair Core License (FCL-1.0-ALv2); each release becomes Apache-2.0 after two years",
     port: 7777,
     demoHostKey: "agentcanvas",
@@ -263,8 +264,8 @@ export const products: Product[] = [
   {
     id: "matura",
     name: "Matura",
-    layer: "Control plane",
-    proves: "Tenant isolation and agent accountability, from the running system: who acted, for whom, in which tenant, on whose authority.",
+    layer: "Enterprise readiness",
+    proves: "Who signed in, as whom, in which tenant and on whose authority, people and agents alike, from a tamper-evident record on your own servers.",
     next: [
       "Free conformance CLI that tests any app, on any identity provider, for tenant leaks and audit integrity",
       "Shared enterprise tier for DevFlow and AgentCanvas: one installer, one security review",
@@ -272,21 +273,21 @@ export const products: Product[] = [
       "Enterprise-managed authorization (ID-JAG) for MCP servers with tenant-scoped agent revocation",
       "Evidence connectors to Vanta and Drata",
     ],
-    tagline: "Prove isolation and agent accountability from the running system.",
+    tagline: "Make any app enterprise-ready: identity and multi-tenancy, instantly.",
     oneLiner:
-      "The control plane under the suite and under your own apps: tenants isolated in your Postgres, people and agents as revocable identities, and a hash-chained audit trail that produces evidence on demand.",
+      "Add one SDK and run Matura beside your app: it gets identity, SSO, multi-tenancy, roles, audit and the other features business buyers ask for, on your own servers, without building any of it.",
     description: [
-      "Building a product is now easy. Selling it to a business is not. The first enterprise customer asks for SSO, data separation, an audit trail, deletion on request, backups and a SOC 2 story, and every answer is weeks of work unrelated to what your product does.",
-      "Matura answers those questions once, for every app you build. Add one SDK and a set of services you run yourself, and your application gets tenants and workspaces with database-level isolation, Keycloak-backed sign-in with per-tenant enterprise SSO and SCIM, fine-grained permissions, a tenant admin portal, a tamper-evident audit log, data export and erasure, entitlements, and a readiness score with exportable evidence.",
-      "Matura never runs your app and never phones home. It is the layer that lets a DevFlow-built product or an AgentCanvas agent be sold to a bank.",
+      "Building a product is now easy. Selling it to a business is not. The first enterprise customer asks for SSO, MFA, separate tenants, roles, an audit trail, deletion on request and a security review, and every answer is weeks of work unrelated to what your product does.",
+      "Matura answers those questions once, for every app you build. Add one SDK and a set of services you run yourself, and your application instantly gets identity management (sign-up and sign-in, social login, passkeys, MFA and sessions through Keycloak), multi-tenancy (tenants and workspaces with database-level isolation, invitations and per-app roles), per-tenant enterprise SSO (OIDC and SAML) with SCIM 2.0, fine-grained permissions, a customer admin portal, a tamper-evident audit log, data export and erasure, metering and entitlements, and readiness controls with evidence.",
+      "AI agents are first-class identities too: delegated tokens, consent and a kill switch per agent. Matura never runs your app and never phones home. It is the layer under DevFlow and AgentCanvas, and it lets a product you build with them be sold to a bank.",
     ],
     audience:
-      "Independent developers and small teams with a working application who need to pass enterprise procurement, and AI products that must treat agents as governed, revocable identities.",
+      "Developers and small teams with a working application who need SSO, tenants and an audit trail to pass enterprise procurement, without building or renting them, and AI products that must treat agents as governed, revocable identities.",
     status: "early access",
-    version: "0.1 (M6)",
-    repo: { url: "https://github.com/marunsct/Platform", branch: "main" },
+    version: "1.0 (pre-release)",
+    repo: { url: "https://github.com/marunsct/Platform", branch: "main", public: false },
     licence: "Apache-2.0 core, SDKs and conformance CLI; commercial enterprise pack",
-    port: 8080,
+    port: 6001,
     demoHostKey: "matura",
     color: "#b8791b",
     how: [
@@ -306,7 +307,7 @@ export const products: Product[] = [
       { title: "Agents as identities", body: "AI agents and service accounts as confidential clients owned by a tenant, with roles, expiry, a kill switch, secret rotation and on-behalf-of tokens; OAuth protected-resource metadata for MCP servers." },
       { title: "Tamper-evident audit log", body: "Hash chain written in the same transaction as the change; per-tenant read, export and verification; streaming to external sinks." },
       { title: "Data rights", body: "Tenant export, user access and erasure that also removes the identity, and retention policies run by a privacy worker." },
-      { title: "Entitlements", body: "Plan limits for members, workspaces, agents, apps and features with per-tenant overrides." },
+      { title: "Metering and entitlements", body: "Plan limits for members, workspaces, agents, apps and features with per-tenant overrides; usage metering and quotas, exported to Stripe, Lago or OpenMeter." },
       { title: "Readiness and evidence", body: "A CLI that scores an installation, OSCAL export, policy templates and an optional public trust page." },
       { title: "SDKs and conformance", body: "Python, TypeScript and Go SDKs, contract SQL for four databases, signed CloudEvents webhooks and a change feed, and a conformance CLI that black-box tests any app." },
       { title: "Tenant admin portal", body: "Members, invitations, apps, workspaces, roles and My account, embedded in the single binary." },
@@ -318,7 +319,7 @@ export const products: Product[] = [
     ],
     specs: [
       { label: "Runtime", value: "Single Go 1.24 binary (maturad), five direct dependencies, background workers elected with Postgres advisory locks" },
-      { label: "Identity", value: "Keycloak 26 with a Matura extension (token mapper, MFA and SSO authenticators)" },
+      { label: "Identity", value: "Keycloak 26.8 with a Matura extension (token mapper, MFA, passkey and SSO authenticators)" },
       { label: "Data", value: "Postgres 16 with forced row-level security; optional OpenFGA" },
       { label: "Interface", value: "React 19 tenant portal embedded in the binary at /portal" },
       { label: "SDKs", value: "Python (FastAPI), TypeScript (zero runtime dependencies), Go; conformance CLI; OpenAPI 3.1" },
@@ -335,24 +336,30 @@ export const products: Product[] = [
       { q: "Does Matura make my product SOC 2 compliant?", a: "No product can. Matura implements many of the technical controls auditors look for and exports evidence for them. The audit, policies and organisational controls remain yours." },
       { q: "Can I use my existing Keycloak?", a: "Yes, with the Matura extension installed. The realm import and the extension jar are part of the distribution." },
       { q: "Does my app have to wait on Matura at runtime?", a: "No. Your app verifies tokens offline and keeps a local copy of tenant data fed by signed webhooks and a change feed. If Matura is down, your app keeps serving." },
-      { q: "What about billing and metering?", a: "Entitlements and plan limits are built in; usage metering and billing adapters are on the roadmap." },
+      { q: "What about billing and metering?", a: "Metering, quotas and entitlements are built in, with usage export to Stripe, Lago or OpenMeter." },
     ],
     demo: {
       canDo: [
         "Sign in to a demo tenant and explore the tenant portal: members, invitations, apps, workspaces, roles.",
-        "Create a tenant, invite a user and watch the invitation email arrive in the demo mailbox.",
-        "Call the API with the demo headers and read the audit log and readiness score.",
+        "Invite a colleague and copy the invitation link the portal shows you.",
+        "Enable an app for the tenant and grant yourself a role in it.",
       ],
       cannotDo: [
         "Send real email, connect a real identity provider, or register SCIM clients against a live directory.",
         "Keep data past the nightly reset.",
       ],
-      expectation: "The portal and API respond instantly. The demo runs in development authentication mode so you can pick a user without a password.",
+      expectation: "The portal responds instantly. The demo runs in development authentication mode, so there is no password: the sign-in page asks which user to act as, and you type the demo owner's details shown on this page.",
+      credentials: [
+        { label: "User id", value: "0192b7a4-5c1e-7d2a-9f00-4b1e2a9c0d11" },
+        { label: "Email", value: "demo-owner@example.test" },
+        { label: "Name", value: "Demo Owner" },
+      ],
       firstSteps: [
-        "On the sign-in page choose the demo owner and open Overview.",
-        "Open Members, invite a colleague with the member role, then open the demo mailbox link to see the invitation.",
-        "Open Apps and enable the AgentCanvas app for the tenant; assign yourself the builder role.",
-        "Use the API console link to fetch the tenant's audit log and verify the hash chain.",
+        "On the Dev sign-in page enter the user id, email and name from this page, leave “operator” unticked, and continue.",
+        "Open Overview, then Members: you are the owner of the Demo Tenant.",
+        "Open Invitations and invite a colleague with the member role. The portal shows the invitation link once; no email is sent from the demo.",
+        "Open App access and enable an app for the tenant, then grant yourself a role in it.",
+        "Open Roles to see each app's permissions, and Workspaces to create one.",
       ],
     },
   },
