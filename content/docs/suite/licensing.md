@@ -79,10 +79,11 @@ technical contacts on the licence.
 ## Source access
 
 - **Availability:** DevFlow's repository is public. AgentCanvas and Matura are available for review on request until their repositories are published.
-- **DevFlow and AgentCanvas** are licensed under the Fair Core License (FCL-1.0-ALv2).
-  Internal use is free; a licence key unlocks the enterprise features; offering the product
-  as a competing service is not allowed. Each release converts to Apache-2.0 two years after
-  it ships.
+- **DevFlow and AgentCanvas** are licensed under the Business Source License 1.1.
+  Development, testing and evaluation are free for everyone; production use is free for
+  individuals and non-profits; every company needs a commercial licence, and so does offering
+  the product as a hosted service. Each version converts to Apache-2.0 four years after its
+  release.
 - **Matura**'s core, SDKs and conformance CLI are Apache-2.0. The enterprise pack is commercial.
 - **Enterprise** agreements can add escrow for unreleased work with a neutral agent.
 

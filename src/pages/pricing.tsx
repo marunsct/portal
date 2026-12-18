@@ -20,7 +20,7 @@ const delivery = [
   },
   {
     title: "Source you can read",
-    body: "DevFlow and AgentCanvas are source-available under the Fair Core License, and each release becomes Apache-2.0 two years after it ships. Matura's core, SDKs and conformance CLI are Apache-2.0. Your security team can audit everything before you sign; Enterprise adds escrow for unreleased work.",
+    body: "DevFlow and AgentCanvas are source-available under the Business Source License 1.1, and each version becomes Apache-2.0 four years after its release. Matura's core, SDKs and conformance CLI are Apache-2.0. Your security team can audit everything before you sign; Enterprise adds escrow for unreleased work.",
   },
   {
     title: "Air-gapped installs",
@@ -133,7 +133,7 @@ export const pricingPage: Page = {
           <div className="prose">
             <h3>Is the source code available?</h3>
             <p>
-              You can read the source before you buy: DevFlow's repository is public, and we give read access to AgentCanvas and Matura on request while their repositories are unpublished. DevFlow and AgentCanvas use the Fair Core License: free to run for internal use, with a licence key unlocking the enterprise features, and each release converts to Apache-2.0 after two years. Matura's core is Apache-2.0. Enterprise customers can also have unreleased work held in escrow. You can review the code, run it
+              You can read the source before you buy: DevFlow's repository is public, and we give read access to AgentCanvas and Matura on request while their repositories are unpublished. DevFlow and AgentCanvas use the Business Source License 1.1: free for anyone to develop, test and evaluate, free in production for individuals and non-profits, and every company needs a commercial licence to use them in production. Each version converts to Apache-2.0 after four years. Matura's core is Apache-2.0. Enterprise customers can also have unreleased work held in escrow. You can review the code, run it
               whatever happens to us, and fork any release once it has converted.
             </p>
             <h3>What happens when a licence expires?</h3>

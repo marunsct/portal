@@ -108,6 +108,7 @@ swaps the token for a host-only cookie. Ending a session invalidates every copy 
 ## Licence
 
 The portal source belongs to the company. The products it describes are source-available:
-DevFlow and AgentCanvas under the Fair Core License (FCL-1.0-ALv2), converting to
-Apache-2.0 two years after each release; Matura's core, SDKs and conformance CLI under
+DevFlow and AgentCanvas under the Business Source License 1.1 (free for developers,
+individuals and non-profits; every company needs a commercial licence for production use),
+converting to Apache-2.0 four years after each release; Matura's core, SDKs and conformance CLI under
 Apache-2.0, with a commercial enterprise pack. See `/legal/eula` on the running site.

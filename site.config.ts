@@ -76,7 +76,7 @@ export const plans = [
     name: "Community",
     price: "Free",
     period: "single node, single user",
-    summary: "Run any product yourself to learn it. Hard limits, no time limit, community help.",
+    summary: "Free for developers: build, test and evaluate with any product, and run it in production as an individual or a non-profit. Companies need a paid plan for production use.",
     includes: [
       "One node and one user per product",
       "Every feature except SSO, SCIM, audit export and HA",
