@@ -331,3 +331,13 @@ internal label. Branches are still listed in the repository line.
 You had changed `MATURA_UPSTREAM` to port 8989 (uncommitted). That port serves nothing here;
 the file now carries the real default (6001). Your `.env` was never touched except by the
 changes listed above.
+
+### D-2026-12-18-1 Licence: free for developers, companies pay
+**Decision (owner, 2026-12-18).** DevFlow and AgentCanvas use the Business Source License 1.1.
+Development, testing and evaluation are free for everyone; production use is free for
+individuals working for themselves and for non-profit or educational non-commercial work;
+every company, whatever its size, needs a commercial licence. Each version becomes
+Apache-2.0 four years after its release. This replaces the Fair Core License wording, which
+the AgentCanvas repository never adopted. Matura stays Apache-2.0.
+**Edited.** Product cards, pricing (Community plan and FAQ), company page, help, suite
+licensing doc, EULA section 10, README, PLAN and GETTING-STARTED.

@@ -47,9 +47,10 @@ guarantee; SIer packaging at ¥5–10M kit level.
 
 **Decisions adopted by the owner (2026-10-20):** follow the research recommendations.
 (1) Matura keeps its Apache-2.0 core, SDKs and conformance CLI; the commercial value is the
-enterprise pack and support. (2) DevFlow and AgentCanvas are source-available under the Fair
-Core License (FCL-1.0-ALv2), converting to Apache-2.0 two years after each release; escrow is
-offered for unreleased work at Enterprise. (3) Still open: company-name trademark check.
+enterprise pack and support. (2) DevFlow and AgentCanvas are source-available; escrow is offered for unreleased work at
+Enterprise. **Changed 2026-12-18:** both use the Business Source License 1.1, free for
+developers, individuals and non-profits, with every company paying for production use; each
+version converts to Apache-2.0 four years after its release. (3) Still open: company-name trademark check.
 The site, docs, help centre and EULA summary were updated to match; LICENSE files in the
 DevFlow and AgentCanvas repositories still need adding (see GETTING-STARTED §7).
 

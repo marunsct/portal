@@ -70,8 +70,8 @@ property, or liability that cannot be limited by law.
 ## 10. Escrow and source access
 
 The source code of each product is made available for review (DevFlow publicly; AgentCanvas and Matura
-on request until their repositories are published): DevFlow and AgentCanvas under the Fair
-Core License (FCL-1.0-ALv2), converting to Apache-2.0 two years after each release, and
+on request until their repositories are published): DevFlow and AgentCanvas under the Business
+Source License 1.1, converting to Apache-2.0 four years after each release, and
 Matura's core under Apache-2.0. This agreement governs the commercial licence keys and
 enterprise features; the source licences govern the source. Where it includes escrow, the
 escrow agreement states the release conditions.

@@ -391,10 +391,11 @@ machine, self-hosting the fonts, adding a product.
 
 These came out of the research and the plan; none of them blocks running the site.
 
-1. **Licence files in the product repositories.** The site now states the adopted model:
-   DevFlow and AgentCanvas under the Fair Core License (FCL-1.0-ALv2), Matura's core,
-   SDKs and conformance CLI under Apache-2.0. Add an `FCL-1.0-ALv2` `LICENSE` file to the
-   DevFlow and AgentCanvas repositories (text at fcl.dev) and keep Matura's Apache licence.
+1. **Licence files in the product repositories.** The site states the model decided on
+   2026-12-18: DevFlow and AgentCanvas under the Business Source License 1.1 (free for
+   developers, individuals and non-profits; every company pays for production use), Matura's
+   core, SDKs and conformance CLI under Apache-2.0. Keep the `LICENSE` files in the DevFlow
+   and AgentCanvas repositories in step with the site.
 2. **Placeholders in `site.config.ts`:** company and legal name (pending a trademark check),
    contact emails, domain.
 3. **Licence-key checks in the products.** The site describes offline signed licence files;
