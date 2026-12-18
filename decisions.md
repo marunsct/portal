@@ -26,7 +26,7 @@ The Matura sign-in (`/apps`, D-2026-11-30-1) is on the branch `feature/matura-po
   demo can type any user id, tick "Installation operator" and see every organisation on that
   instance. Fine on your laptop; not fine for a public site if that Matura holds anything real.
   **Still open, and mitigated in tooling (D-2026-10-28-21):** `scripts/products.sh` now only ever
-  runs its own `ownstack-demo-*` copies, so a demo-only Matura on a separate host is a matter of
+  runs its own `ownkern-demo-*` copies, so a demo-only Matura on a separate host is a matter of
   running that script there. I did not start such a copy on this machine (the product compose
   files bind fixed host ports your dev stacks already use). Until you have a demo host, keep the
   gateway on localhost.
@@ -141,7 +141,7 @@ and delete the "on request" sentences. Needs your confirmation that you will gra
 **Finding.** Matura's compose file declares `name: matura` and AgentCanvas's `name: agentcanvas-local`,
 which are exactly the project names of your running development stacks. `products.sh reset`
 runs `docker compose down -v`, so on this machine it would have wiped your real data.
-**Decision.** Every compose call in the script now passes `-p ownstack-demo-<product>` (I
+**Decision.** Every compose call in the script now passes `-p ownkern-demo-<product>` (I
 confirmed with `docker compose config` that `-p` overrides `name:`), and `reset` refuses to run
 unless `CONFIRM_RESET=yes`. The cron file sets it. I did not run `reset`, `up` or `down`.
 **Dedicated demo instances.** `docs/OPERATIONS.md` section 12 explains the setup: run the script on
@@ -188,7 +188,7 @@ them. The demo tenant for that user already exists on your Matura.
 demo hosts bounced every visitor back to the launch page (the documented fix was
 `DEMO_GATE_DISABLED=true`, i.e. no gate at all). Now the launch page's **Open** button goes to
 `/api/demo/open`; locally it mints a one-minute token bound to the demo host and the gateway
-routes `/__ownstack/enter` on that host to the portal, which swaps it for a host-only cookie.
+routes `/__ownkern/enter` on that host to the portal, which swaps it for a host-only cookie.
 Production (a real parent domain) is unchanged and uses the shared cookie.
 **Why.** The gate is a security feature; testing and demoing locally should exercise it. The
 token is HMAC-signed with a different input than session cookies (so it can never be replayed

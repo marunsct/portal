@@ -11,7 +11,7 @@ change the things that will change.
   ports (8000, 7777, 6001, 6002) must be reachable only from this host (bind them to the
   Docker bridge or firewall them; `scripts/products.sh` binds AgentCanvas to 0.0.0.0 so the
   gateway container can reach it — restrict it with `ufw` to the `docker0` interface).
-- Clone this repository to `/opt/ownstack/portal` and run as a user in the `docker` group.
+- Clone this repository to `/opt/ownkern/portal` and run as a user in the `docker` group.
 
 ## 2. DNS
 
@@ -37,8 +37,8 @@ certificates are fine for four demo hosts; wildcard only matters if you add many
 
 | Variable | Production value |
 |---|---|
-| `PUBLIC_DOMAIN` | `ownstack.example` |
-| `DEMO_ZONE` | `demo.ownstack.example` |
+| `PUBLIC_DOMAIN` | `ownkern.example` |
+| `DEMO_ZONE` | `demo.ownkern.example` |
 | `SITE_ADDRESS_PREFIX` | empty |
 | `DEMO_SCHEME` | `https` |
 | `DEMO_SESSION_SECRET` | `openssl rand -hex 32`; rotating it ends every live session |
@@ -56,7 +56,7 @@ Company name, emails, prices, plan text and demo-host labels live in `site.confi
 ## 5. Start, stop, update
 
 ```bash
-cd /opt/ownstack/portal
+cd /opt/ownkern/portal
 docker compose up -d --build          # portal + gateway
 scripts/products.sh up                # the three products with demo settings
 scripts/products.sh status
@@ -141,7 +141,7 @@ develop against. Visitors can create data, and the nightly reset deletes it, and
 runs with development authentication (anyone can act as any user).
 
 - `scripts/products.sh` already does this: it clones the repositories under `scripts/products/`
-  and runs them as the compose projects `ownstack-demo-devflow`, `-agentcanvas` and `-matura`
+  and runs them as the compose projects `ownkern-demo-devflow`, `-agentcanvas` and `-matura`
   (`-p` overrides the `name:` the product compose files declare, which would otherwise be the
   same as a development stack's). `reset` refuses to run without `CONFIRM_RESET=yes`.
 - The product compose files publish fixed host ports (8000, 7777, 6001-6006). Run the demo
@@ -180,9 +180,9 @@ runs with development authentication (anyone can act as any user).
 - Local testing with `*.localhost`: Chromium refuses cookies scoped to `localhost`, so there
   the demo cookie is host-only. The launch page's Open button (`/api/demo/open`) therefore
   hands the session to the demo host with a one-minute token, and the gateway exchanges it for
-  that host's own cookie at `/__ownstack/enter`. The gate stays on; `DEMO_GATE_DISABLED=true`
+  that host's own cookie at `/__ownkern/enter`. The gate stays on; `DEMO_GATE_DISABLED=true`
   is only an escape hatch. To rehearse the production cookie, use a made-up domain
-  (`PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`; the e2e scripts need no
+  (`PUBLIC_DOMAIN=ownkern.test`, `DEMO_ZONE=demo.ownkern.test`; the e2e scripts need no
   hosts-file edits, see docs/GETTING-STARTED.md §3.6).
 
 ## 15. Signing in with Matura: the page `/apps`

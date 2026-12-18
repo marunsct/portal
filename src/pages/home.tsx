@@ -7,6 +7,10 @@ import styles from "./home.module.css";
 
 const pillars = [
   {
+    title: "Yours, end to end",
+    body: "Every product runs on hardware you choose, from a laptop to an air-gapped rack. No hosted component, no telemetry, and an offline licence, so you control every layer of what you run.",
+  },
+  {
     title: "Proven, not vibed",
     body: "An acceptance suite written by a separate QA role and locked before any code exists, a CI gate that reverts regressions, and decision records for every design choice. Each run ends with evidence, not a claim.",
   },
@@ -19,8 +23,8 @@ const pillars = [
     body: "Plain git repositories, idiomatic framework code, exportable data and offline licences. If you stop paying us, your software and your agents keep running.",
   },
   {
-    title: "One control plane",
-    body: "Identity, tenancy, audit and evidence come from one layer shared by every product, so a security review happens once.",
+    title: "Enterprise-ready from day one",
+    body: "Identity, SSO, multi-tenancy, roles and the audit trail come from one self-hosted platform shared by every product and by your own apps, so a security review happens once.",
   },
 ];
 
@@ -41,11 +45,12 @@ export const homePage: Page = {
       <section className={`section ${styles.hero}`}>
         <div className="container split" style={{ alignItems: "center" }}>
           <div className="stack" style={{ ["--stack-gap" as string]: "1.4rem" }}>
-            <h1 className="rise">Ship AI-built software you can prove.</h1>
+            <h1 className="rise">Own every layer. Run it on your hardware.</h1>
             <p className="lede rise rise--2">
-              Ownstack builds, tests and governs AI-written code and agents inside your perimeter: on local
-              and domestic models where your data requires them, on any model where your policy allows.
-              Every run leaves evidence an auditor can read.
+              OwnKern makes self-hosted software for developers and companies that want to control everything:
+              a harness that builds tested software with local AI, a canvas for agents you can export to any
+              major framework, and a platform that makes any app enterprise-ready with identity and
+              multi-tenancy. All of it runs inside your perimeter, on the models your data allows.
             </p>
             <div className={`${styles.ctas} rise rise--3`}>
               <Link href="/demo" className="btn btn--primary btn--lg">
@@ -97,7 +102,7 @@ export const homePage: Page = {
       <section className="section section--paper">
         <div className="container">
           <p className="kicker">What we stand on</p>
-          <h2 style={{ maxWidth: "22ch" }}>Four commitments, each one checkable.</h2>
+          <h2 style={{ maxWidth: "22ch" }}>Five commitments, each one checkable.</h2>
           <div className="rows" style={{ marginTop: 32 }}>
             {pillars.map((p) => (
               <div key={p.title} className="row">
@@ -112,7 +117,7 @@ export const homePage: Page = {
       <section className="section">
         <div className="container">
           <p className="kicker">The products</p>
-          <h2 style={{ maxWidth: "24ch" }}>A software factory, an agent workbench, and the control plane under both.</h2>
+          <h2 style={{ maxWidth: "24ch" }}>A software factory, an agent workbench, and the enterprise layer under both.</h2>
           <div className="rows" style={{ marginTop: 40 }}>
             {products.map((p) => (
               <article key={p.id} className={`row ${styles.productRow}`}>

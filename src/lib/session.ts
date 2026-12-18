@@ -48,10 +48,10 @@ const FLOW_MS = 10 * 60 * 1000;
 const ID = /^[A-Za-z0-9_-]{43}$/;
 
 export function sessionCookieName(cfg: MaturaConfig): string {
-  return cfg.secure ? "__Host-ownstack_portal" : "ownstack_portal";
+  return cfg.secure ? "__Host-ownkern_portal" : "ownkern_portal";
 }
 export function flowCookieName(cfg: MaturaConfig): string {
-  return cfg.secure ? "__Host-ownstack_portal_flow" : "ownstack_portal_flow";
+  return cfg.secure ? "__Host-ownkern_portal_flow" : "ownkern_portal_flow";
 }
 
 function attrs(cfg: MaturaConfig, path: string, maxAge: number): string {
@@ -88,7 +88,7 @@ export interface Flow {
 }
 
 function flowKey(cfg: MaturaConfig): Buffer {
-  return Buffer.from(hkdfSync("sha256", cfg.sessionSecret, "", "ownstack-portal sign-in flow v1", 32));
+  return Buffer.from(hkdfSync("sha256", cfg.sessionSecret, "", "ownkern-portal sign-in flow v1", 32));
 }
 
 export function flowCookie(cfg: MaturaConfig, flow: Omit<Flow, "exp">): string {

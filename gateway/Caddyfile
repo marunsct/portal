@@ -1,4 +1,4 @@
-# Ownstack gateway.
+# OwnKern gateway.
 #
 # Routes by hostname:
 #   www.<domain>              -> portal
@@ -9,8 +9,8 @@
 #   id.<demo zone>            -> Keycloak    (demo session required; same product as Matura)
 #
 # Environment variables are substituted when Caddy loads this file:
-#   PUBLIC_DOMAIN           e.g. ownstack.example      (local: localhost)
-#   DEMO_ZONE               e.g. demo.ownstack.example (local: demo.localhost)
+#   PUBLIC_DOMAIN           e.g. ownkern.example      (local: localhost)
+#   DEMO_ZONE               e.g. demo.ownkern.example (local: demo.localhost)
 #   SITE_ADDRESS_PREFIX     "" for automatic HTTPS, "http://" for plain HTTP locally
 #   ACME_EMAIL              for Let's Encrypt notices
 #   *_UPSTREAM              where each product listens
@@ -24,7 +24,7 @@
 	# Set ACME_EMAIL in .env for production so Let's Encrypt can reach you.
 	email {$ACME_EMAIL:webmaster@localhost}
 	# Set GATEWAY_LOCAL_CERTS=local_certs to sign with Caddy's own CA instead of Let's Encrypt
-	# (rehearsing HTTPS on a made-up domain such as ownstack.test; browsers must trust the CA).
+	# (rehearsing HTTPS on a made-up domain such as ownkern.test; browsers must trust the CA).
 	{$GATEWAY_LOCAL_CERTS}
 	servers {
 		trusted_proxies static private_ranges
@@ -94,7 +94,7 @@
 # Where a visitor's session is handed to a demo host (used when the portal's cookie cannot be
 # shared across hosts, e.g. *.localhost): the portal exchanges a one-minute token for a cookie.
 (demo_enter) {
-	handle /__ownstack/enter {
+	handle /__ownkern/enter {
 		rewrite * /api/demo/enter
 		reverse_proxy portal:3000 {
 			header_up X-Forwarded-Host {host}

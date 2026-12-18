@@ -1,7 +1,7 @@
 // Tiny Chrome DevTools Protocol client for the e2e scripts (no dependencies).
-// Chrome resolves *.ownstack.test to 127.0.0.1 itself, so /etc/hosts is untouched.
+// Chrome resolves *.ownkern.test to 127.0.0.1 itself, so /etc/hosts is untouched.
 
-export const DOMAIN = process.env.E2E_DOMAIN ?? "ownstack.test";
+export const DOMAIN = process.env.E2E_DOMAIN ?? "ownkern.test";
 // Plain localhost is served over http (Chrome treats *.localhost as secure); made-up domains over local https.
 export const SCHEME = process.env.E2E_SCHEME ?? (DOMAIN === "localhost" ? "http" : "https");
 export const www = `${SCHEME}://www.${DOMAIN}`;
@@ -13,7 +13,7 @@ import path from "node:path";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ port = 9300 + Math.floor(Math.random() * 600), width = 1280, height = 900, hostRule = `MAP *.${process.env.E2E_DOMAIN ?? "ownstack.test"} 127.0.0.1` } = {}) {
+export async function launch({ port = 9300 + Math.floor(Math.random() * 600), width = 1280, height = 900, hostRule = `MAP *.${process.env.E2E_DOMAIN ?? "ownkern.test"} 127.0.0.1` } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "e2e-profile-"));
   const chrome = spawn(
     "google-chrome",

@@ -5,7 +5,7 @@ order: 2
 updated: 2026-10-28
 ---
 
-Versions follow semver. Dates are UTC. Image tags: `registry.ownstack.example/agentcanvas/api:<version>` and `registry.ownstack.example/agentcanvas/web:<version>`.
+Versions follow semver. Dates are UTC. Image tags: `registry.ownkern.example/agentcanvas/api:<version>` and `registry.ownkern.example/agentcanvas/web:<version>`.
 
 ## 0.32.3 — 2026-10-20
 

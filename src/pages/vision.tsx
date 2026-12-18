@@ -39,8 +39,8 @@ const pillars = [
     body: "Plain git repositories, idiomatic framework code your coding agents can also edit, exportable data and offline licences that never phone home. If we disappear, escrow and a published continuity guarantee mean your software does not.",
   },
   {
-    title: "One control plane",
-    body: "Identity, tenancy, audit and evidence come from Matura, shared by every product, so a customer passes one security review and an SIer delivers one package.",
+    title: "Enterprise-ready from day one",
+    body: "Identity, SSO, multi-tenancy, audit and evidence come from Matura, the self-hosted enterprise layer shared by every product, so a customer passes one security review and an SIer delivers one package.",
   },
 ];
 
@@ -54,7 +54,7 @@ const segments = [
   {
     who: "In-house development teams at Japanese finance, healthcare and manufacturing firms",
     why: "Leakage is the top concern, development support is the most common AI use, and teams are bringing work in-house without the know-how to govern AI-written code.",
-    lead: "DevFlow, with the control plane",
+    lead: "DevFlow, with Matura for enterprise readiness",
   },
   {
     who: "Systems integrators and DX-focused partners",
@@ -184,7 +184,7 @@ export const visionPage: Page = {
       <section className="section section--paper">
         <div className="container">
           <p className="kicker">How the products fit</p>
-          <h2 style={{ maxWidth: "26ch" }}>A software factory and an agent workbench, on one control plane.</h2>
+          <h2 style={{ maxWidth: "26ch" }}>A software factory and an agent workbench, on one enterprise layer.</h2>
           <div className="table-scroll" style={{ marginTop: 32 }}>
             <table className="table">
               <thead>

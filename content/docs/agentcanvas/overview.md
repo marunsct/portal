@@ -12,7 +12,7 @@ AgentCanvas is a self-hosted visual builder for AI agents and agentic workflows.
 
 The design rule that shapes everything else: **there is no hidden runtime.** The canvas is stored as a JSON document (the workflow IR). The IR is validated (about 70 rules), compiled to framework-native code you can read on the **Code** tab, and exported as a standalone project. What you export is what runs.
 
-AgentCanvas ships as container images from the Ownstack registry and runs on your own hardware. Models can be anything: hosted providers, or Ollama, LM Studio, vLLM and llama.cpp on your own machines.
+AgentCanvas ships as container images from the OwnKern registry and runs on your own hardware. Models can be anything: hosted providers, or Ollama, LM Studio, vLLM and llama.cpp on your own machines.
 
 ## Who it is for
 
@@ -41,8 +41,8 @@ AgentCanvas ships as container images from the Ownstack registry and runs on you
 
 | Service | Image | Role |
 |---|---|---|
-| `web` | `registry.ownstack.example/agentcanvas/web:<version>` | nginx (unprivileged, port 8080) serving the React single-page app and proxying `/api/` to the API with the prefix stripped. Sends a strict Content-Security-Policy and rate-limits public endpoints. |
-| `api` | `registry.ownstack.example/agentcanvas/api:<version>` | FastAPI on uvicorn, port 8000. Control plane, run engine, code generation, Copilot, evaluation jobs, retention, hand-over. Stateless; two replicas in the production compose file. |
+| `web` | `registry.ownkern.example/agentcanvas/web:<version>` | nginx (unprivileged, port 8080) serving the React single-page app and proxying `/api/` to the API with the prefix stripped. Sends a strict Content-Security-Policy and rate-limits public endpoints. |
+| `api` | `registry.ownkern.example/agentcanvas/api:<version>` | FastAPI on uvicorn, port 8000. Control plane, run engine, code generation, Copilot, evaluation jobs, retention, hand-over. Stateless; two replicas in the production compose file. |
 | `sandbox` | same as `api` | Runs workspace code for the API (`AGENTCANVAS_SCRIPT_EXECUTION=remote`, the production default): read-only root, no capabilities, no database credentials or keys, and an internal network only the API shares. The API sends it a project's files and one function call; it unpacks them in a fresh directory, runs the call with the usual limits and no network, returns the result and deletes the directory. |
 | `migrate` | same as `api` | One-shot: `alembic upgrade head`, then creates the API's ordinary database role (production compose only). |
 | `postgres` | `pgvector/pgvector:pg16` | Control tables, LangGraph checkpoints and store, memory vectors, audit log. Row-level security on 35 tables. |

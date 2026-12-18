@@ -65,8 +65,8 @@ Two things Matura is not:
 
 | Service | Image (licensed registry) | Role | Ports |
 |---|---|---|---|
-| `maturad` | `registry.ownstack.example/matura/maturad:<version>` | API, portal, background leaders (event relay, provisioner, purger, audit streamer, privacy worker, mailer, OpenFGA syncer) | 6001 HTTP, 6006 metrics |
-| `keycloak` | `registry.ownstack.example/matura/keycloak:<version>` | Keycloak 26.4 with the Matura extension; realm `matura` imported from JSON | 6002 |
+| `maturad` | `registry.ownkern.example/matura/maturad:<version>` | API, portal, background leaders (event relay, provisioner, purger, audit streamer, privacy worker, mailer, OpenFGA syncer) | 6001 HTTP, 6006 metrics |
+| `keycloak` | `registry.ownkern.example/matura/keycloak:<version>` | Keycloak 26.4 with the Matura extension; realm `matura` imported from JSON | 6002 |
 | `postgres` | `postgres:16` | Control-plane database `matura` (roles `matura_owner`, `matura_app`), plus `keycloak` and `openfga` | 5432, internal |
 | `openfga` | `openfga/openfga:v1.22.0` | Optional fine-grained permissions | 6004 |
 | `mailpit` | `axllent/mailpit:v1.27` | Development only: catches every email | 6003 |

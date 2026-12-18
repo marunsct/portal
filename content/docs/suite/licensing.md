@@ -30,7 +30,7 @@ A licence is a JSON document signed with our key:
 }
 ```
 
-You mount it into the product (`LICENSE_FILE=/run/secrets/ownstack-license` in the compose
+You mount it into the product (`LICENSE_FILE=/run/secrets/ownkern-license` in the compose
 bundle) and the product checks the signature and the dates at start-up. There is no
 licence server, no heartbeat and no network call. When a licence expires, the product keeps
 running and logs a warning; you lose access to new images and to support until it is renewed.
@@ -44,11 +44,11 @@ running and logs a warning; you lose access to new images and to support until i
 Your licence email contains registry credentials:
 
 ```bash
-docker login registry.ownstack.example -u <licensee-id>
+docker login registry.ownkern.example -u <licensee-id>
 # password: the pull token from the licence email
 
-docker pull registry.ownstack.example/agentcanvas/api:0.32.3
-docker pull registry.ownstack.example/agentcanvas/web:0.32.3
+docker pull registry.ownkern.example/agentcanvas/api:0.32.3
+docker pull registry.ownkern.example/agentcanvas/web:0.32.3
 ```
 
 Tokens can be rotated from the support page. Images are signed; the digests are listed in
@@ -56,7 +56,7 @@ each release's notes so you can pin them.
 
 ## Compose bundles and Helm charts
 
-Each release ships a bundle, for example `ownstack-devflow-0.9.0-compose.zip`, containing:
+Each release ships a bundle, for example `ownkern-devflow-0.9.0-compose.zip`, containing:
 
 ```
 compose.yaml           the production stack
@@ -90,7 +90,7 @@ technical contacts on the licence.
 
 Enterprise customers receive an offline bundle per release: a `docker save` archive of every
 image, the charts and bundles, the documentation as HTML, and checksums. Load it with
-`docker load < ownstack-suite-<version>.tar` on a host inside the air gap and point the
+`docker load < ownkern-suite-<version>.tar` on a host inside the air gap and point the
 compose bundle at the local image names.
 
 ## What is not metered

@@ -1,4 +1,4 @@
-# Ownstack portal: the website plus the gateway that routes to the product demos.
+# OwnKern portal: the website plus the gateway that routes to the product demos.
 #
 #   cp .env.example .env            # set PUBLIC_DOMAIN, DEMO_SESSION_SECRET, upstreams
 #   docker compose up -d --build
@@ -8,12 +8,12 @@
 # By default they are expected on the Docker host: host.docker.internal:8000 (DevFlow),
 # :7777 (AgentCanvas web), :6001 (Matura), :6002 (Keycloak for Matura).
 
-name: ownstack-portal
+name: ownkern-portal
 
 services:
   portal:
     build: .
-    image: ${PORTAL_IMAGE:-ownstack/portal:local}
+    image: ${PORTAL_IMAGE:-ownkern/portal:local}
     restart: unless-stopped
     environment:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}

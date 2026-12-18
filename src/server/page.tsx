@@ -77,6 +77,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${escape(canonical)}">
+<meta property="og:image" content="${escape(`https://${company.domain}/brand/ownkern-logo-bright.png`)}">
 <meta name="theme-color" content="#f4f5f1">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>

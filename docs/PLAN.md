@@ -18,7 +18,7 @@ depends on a proposal (names, prices, domains, emails) lives in one file,
 **Vision:** Ship AI-built software and agents you can prove: built, tested and governed
 inside your perimeter, on the models your data allows. (境界の内側で、証明できるAIソフトウェアを。)
 
-**Positioning:** Ownstack is the verification and governance layer for AI-built software,
+**Positioning:** OwnKern is the verification and governance layer for AI-built software,
 self-hosted and offline-licensed, for teams whose code and data cannot leave the building.
 
 **Pillars** (replacing "local by default", "one stack, three doors"):
@@ -107,13 +107,14 @@ their tenant. The company sells the software and the support, never the data.
    others: build a product with DevFlow, add an agent surface with AgentCanvas, sell both
    through Matura.
 
-### 1.4 Company name (proposal, configurable)
+### 1.4 Company name
 
-The claude.ai project is called "LocalAI Company", which is a description rather than a
-name. Working name used throughout the portal: **Ownstack** ("own your stack"). It is
-short, says the thesis, and reads well next to the product names. Alternatives listed in
-`site.config.ts` comments: *Localhost Works*, *Homeground AI*, *Keelstack*. Rename by
-editing `site.config.ts` → `company.name`; nothing else references the string.
+**OwnKern** (decided December 2026; the portal was first built under the working name
+"Ownstack"). The name reads as "own the kernel": developers and companies control every
+layer of their software, host all of it themselves, and use local AI where their data lives.
+The logo masters are in `public/brand/`; the vector mark used on the site is in
+`src/ui/Logo.tsx` and `public/favicon.svg`. The name itself lives in
+`site.config.ts` → `company.name`.
 
 ### 1.5 Audience
 
@@ -204,7 +205,7 @@ self-hosted commercial software (GitLab EE, Sentry self-hosted, Grafana Enterpri
 | **Team** | Self-hosted licence for one product, N seats, email support, updates for 12 months | Private container registry (`registry.<domain>`) with per-customer pull credentials; licence key checked at start |
 | **Business** | All three products, SSO, priority support, named engineer, quarterly roadmap call | Same registry; Helm charts and Compose bundles; signed SBOMs |
 | **Enterprise** | Air-gapped installer (tarball of images + charts), source escrow, custom SLAs, on-site enablement | Offline bundle; source escrow agreement |
-| **Managed** (later) | Ownstack runs the stack on the customer's cloud account or on rented GPUs | Not built yet; listed as "talk to us" |
+| **Managed** (later) | OwnKern runs the stack on the customer's cloud account or on rented GPUs | Not built yet; listed as "talk to us" |
 
 Mechanics to implement later (documented on the site now):
 - **Licence keys**: signed JSON (product, customer, seats, expiry) verified offline by each
@@ -241,11 +242,11 @@ Therefore the portal does **not** mount the demos under `/demo/devflow/`. It rou
 **hostname**, which is also how every serious product site does it:
 
 ```
-https://www.ownstack.example           → portal (this repo)
-https://devflow.demo.ownstack.example  → DevFlow  (upstream :8000)
-https://canvas.demo.ownstack.example   → AgentCanvas web (upstream :7777)
-https://matura.demo.ownstack.example   → Matura (upstream :6001)
-https://id.demo.ownstack.example       → Keycloak for Matura (upstream :6002)
+https://www.ownkern.example           → portal (this repo)
+https://devflow.demo.ownkern.example  → DevFlow  (upstream :8000)
+https://canvas.demo.ownkern.example   → AgentCanvas web (upstream :7777)
+https://matura.demo.ownkern.example   → Matura (upstream :6001)
+https://id.demo.ownkern.example       → Keycloak for Matura (upstream :6002)
 ```
 
 Locally the same layout works with no DNS changes using `*.localhost`, which browsers
@@ -290,10 +291,10 @@ resolve to 127.0.0.1: `http://www.localhost`, `http://devflow.demo.localhost`, e
    `DEMO_REQUIRE_EMAIL=true`) asks for name, email and company.
 2. `POST /api/demo/start` checks the concurrency cap (`DEMO_MAX_CONCURRENT`, default 5
    per product), records the lead in `/data/leads.jsonl`, and sets a signed, `HttpOnly`
-   cookie `ownstack_demo` on the parent domain (`.ownstack.example`) containing
+   cookie `ownkern_demo` on the parent domain (`.ownkern.example`) containing
    `{product, exp, id}` with an HMAC (`DEMO_SESSION_SECRET`). TTL `DEMO_SESSION_MINUTES`
    (default 45).
-3. Browser is redirected to `https://devflow.demo.ownstack.example/`. Caddy calls
+3. Browser is redirected to `https://devflow.demo.ownkern.example/`. Caddy calls
    `GET portal/api/demo/verify` with the original headers; the portal validates the cookie
    for that host's product and returns 200, or 401 with a `Location` back to the launch
    page. Caddy copies the redirect, so an expired session lands on "Your demo session

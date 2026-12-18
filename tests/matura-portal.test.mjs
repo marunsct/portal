@@ -263,7 +263,7 @@ async function startFlow(s = srv) {
   const res = await fetch(s.base + "/auth/sign-in", { redirect: "manual" });
   assert.equal(res.status, 302);
   const loc = new URL(res.headers.get("location"));
-  const flow = cookieNamed(res, "ownstack_portal_flow");
+  const flow = cookieNamed(res, "ownkern_portal_flow");
   assert.ok(flow, "flow cookie set");
   return { res, loc, params: Object.fromEntries(loc.searchParams), flow: pair(flow) };
 }
@@ -281,7 +281,7 @@ async function signIn(sub = "alice", code = {}) {
   const f = await startFlow();
   const res = await finish(f, { sub, ...code });
   assert.equal(res.status, 303, `callback answered ${res.status}`);
-  const c = cookieNamed(res, "ownstack_portal");
+  const c = cookieNamed(res, "ownkern_portal");
   assert.ok(c, "session cookie set");
   secrets.push(pair(c).split("=")[1]);
   return pair(c);
@@ -371,7 +371,7 @@ test("sign-in: code with PKCE (S256), state and nonce; the flow cookie is encryp
   assert.match(f.params.nonce, /^[A-Za-z0-9_-]{43}$/);
   assert.notEqual(f.params.state, f.params.nonce);
   assert.equal(f.res.headers.get("cache-control"), "no-store");
-  const raw = cookieNamed(f.res, "ownstack_portal_flow");
+  const raw = cookieNamed(f.res, "ownkern_portal_flow");
   assert.match(raw, /; Path=\/auth(;|$)/);
   assert.match(raw, /; HttpOnly/);
   assert.match(raw, /; SameSite=Lax/);
@@ -401,9 +401,9 @@ test("round trip: the code is exchanged with the secret and verifier, and /apps 
   assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/apps");
   assert.equal(res.headers.get("cache-control"), "no-store");
-  const session = cookieNamed(res, "ownstack_portal");
-  assert.match(session, /^ownstack_portal=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=\d+$/);
-  assert.match(cookieNamed(res, "ownstack_portal_flow"), /Max-Age=0/, "the flow cookie is cleared");
+  const session = cookieNamed(res, "ownkern_portal");
+  assert.match(session, /^ownkern_portal=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=\d+$/);
+  assert.match(cookieNamed(res, "ownkern_portal_flow"), /Max-Age=0/, "the flow cookie is cleared");
   secrets.push(pair(session).split("=")[1]);
 
   const exchange = stub.calls.slice(before).find((c) => c.path.endsWith("/token"));
@@ -481,7 +481,7 @@ test("callback refused: no flow cookie, another state, a tampered cookie, a repl
   const forged = `${name}=${Buffer.from(JSON.stringify({ state: "s", nonce: "n", verifier: "v", exp: Date.now() + 60000 })).toString("base64url")}`;
   assert.equal((await get(`/auth/callback?code=x&state=s`, { headers: { cookie: forged } })).status, 400);
   assert.equal(tokenCalls(), n, "nothing was sent to the token endpoint");
-  for (const r of [noCookie, other]) assert.equal(cookieNamed(r, "ownstack_portal"), undefined);
+  for (const r of [noCookie, other]) assert.equal(cookieNamed(r, "ownkern_portal"), undefined);
 
   const g = await startFlow();
   const ok = await finish(g);
@@ -502,7 +502,7 @@ test("callback refused: an issuer in the answer that is not Matura's (mix-up)", 
   assert.equal(res.status, 400);
   assert.equal(await loggedReason(srv, seen), "issuer_mismatch");
   assert.equal(tokenCalls(), n);
-  assert.equal(cookieNamed(res, "ownstack_portal"), undefined);
+  assert.equal(cookieNamed(res, "ownkern_portal"), undefined);
 });
 
 test("callback refused by Matura: not a member, in the answer or at the token endpoint; no session", async () => {
@@ -519,13 +519,13 @@ test("callback refused by Matura: not a member, in the answer or at the token en
   assert.equal(u.searchParams.get("client_id"), CLIENT_ID);
   assert.equal(u.searchParams.get("post_logout_redirect_uri"), `${srv.base}/`);
   assert.equal(u.searchParams.get("id_token_hint"), null);
-  assert.equal(cookieNamed(viaRedirect, "ownstack_portal"), undefined);
+  assert.equal(cookieNamed(viaRedirect, "ownkern_portal"), undefined);
 
   const g = await startFlow();
   const viaToken = await finish(g, { refuse: "not_a_member" });
   assert.equal(viaToken.status, 403);
   assert.match(await viaToken.text(), /You are not a member of this organisation/);
-  assert.equal(cookieNamed(viaToken, "ownstack_portal"), undefined);
+  assert.equal(cookieNamed(viaToken, "ownkern_portal"), undefined);
 
   const h = await startFlow();
   const mfa = await finish(h, { refuse: "mfa_required" });
@@ -564,7 +564,7 @@ test("callback refused: the ID token's nonce, signature, issuer, audience, time,
     const seen = srv.output.length;
     const res = await finish(f, c.id ? { id: { nonce: f.params.nonce, ...c.id } } : c);
     assert.ok([400, 502].includes(res.status), `${what}: ${res.status}`);
-    assert.equal(cookieNamed(res, "ownstack_portal"), undefined, `${what}: no session`);
+    assert.equal(cookieNamed(res, "ownkern_portal"), undefined, `${what}: no session`);
     assert.equal(await loggedReason(srv, seen), reason, what);
   }
   // an ES256 token by the provider's EC key is accepted (the algorithm follows the key)
@@ -611,7 +611,7 @@ test("refresh: a refreshed ID token for another person ends the session", async 
   stub.mode.refreshId = { name: "x", claims: { sub: "mallory" } };
   const res = await get("/apps", { headers: { cookie } });
   assert.match(await res.text(), /Your session has ended/);
-  assert.match(cookieNamed(res, "ownstack_portal"), /Max-Age=0/);
+  assert.match(cookieNamed(res, "ownkern_portal"), /Max-Age=0/);
 });
 
 test("expired session: a refresh the provider refuses ends it; the old cookie then starts a new sign-in", async () => {
@@ -622,7 +622,7 @@ test("expired session: a refresh the provider refuses ends it; the old cookie th
   const res = await get("/apps", { headers: { cookie } });
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Your session has ended/);
-  assert.match(cookieNamed(res, "ownstack_portal"), /Max-Age=0/);
+  assert.match(cookieNamed(res, "ownkern_portal"), /Max-Age=0/);
   const again = await get("/apps", { headers: { cookie } });
   assert.equal(again.status, 302);
   assert.equal(again.headers.get("location"), "/auth/sign-in");
@@ -651,14 +651,14 @@ test("removed from the organisation: Matura refuses the refresh, or answers 404;
 
 test("a session cookie this server does not hold, or two of them, starts a new sign-in", async () => {
   reset();
-  const unknown = await get("/apps", { headers: { cookie: `ownstack_portal=${rand()}${rand()}`.slice(0, 16 + 43) } });
+  const unknown = await get("/apps", { headers: { cookie: `ownkern_portal=${rand()}${rand()}`.slice(0, 16 + 43) } });
   assert.equal(unknown.status, 302);
   assert.equal(unknown.headers.get("location"), "/auth/sign-in");
-  assert.match(cookieNamed(unknown, "ownstack_portal"), /Max-Age=0/);
-  const malformed = await get("/apps", { headers: { cookie: "ownstack_portal=../../etc" } });
+  assert.match(cookieNamed(unknown, "ownkern_portal"), /Max-Age=0/);
+  const malformed = await get("/apps", { headers: { cookie: "ownkern_portal=../../etc" } });
   assert.equal(malformed.status, 302);
   const good = await signIn("heidi");
-  const planted = `ownstack_portal=${"A".repeat(43)}`;
+  const planted = `ownkern_portal=${"A".repeat(43)}`;
   for (const cookie of [`${good}; ${planted}`, `${planted}; ${good}`]) {
     const twice = await get("/apps", { headers: { cookie } });
     assert.equal(twice.status, 302, "a planted second cookie is not taken as either");
@@ -676,7 +676,7 @@ test("a new sign-in ends the session the browser brought (no fixation)", async (
   stub.codes.set(c, { challenge: g.params.code_challenge, redirectUri: g.params.redirect_uri, nonce: g.params.nonce, sub: "ivan" });
   const next = await get(`/auth/callback?code=${c}&state=${g.params.state}`, { headers: { cookie: `${g.flow}; ${old}` } });
   assert.equal(next.status, 303);
-  assert.notEqual(pair(cookieNamed(next, "ownstack_portal")), old);
+  assert.notEqual(pair(cookieNamed(next, "ownkern_portal")), old);
   assert.equal((await get("/apps", { headers: { cookie: old } })).status, 302, "the old session is gone");
 });
 
@@ -702,7 +702,7 @@ test("sign-out: refused without the session's token or from another site; then e
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.deepEqual(await res.json(), { location: "/" });
-  assert.match(cookieNamed(res, "ownstack_portal"), /Max-Age=0/);
+  assert.match(cookieNamed(res, "ownkern_portal"), /Max-Age=0/);
   const logout = stub.calls.slice(before).find((c) => c.path.endsWith("/logout"));
   assert.ok(logout?.basic, "the provider was told from the server, with the client's credentials");
   assert.match(logout.form.refresh_token, /^rt-/);
@@ -741,13 +741,13 @@ test("on https the cookies are Secure and __Host- prefixed", async () => {
   const res = await fetch(s.base + "/auth/sign-in", { redirect: "manual" });
   assert.equal(res.status, 302);
   assert.equal(new URL(res.headers.get("location")).searchParams.get("redirect_uri"), "https://www.example.test/auth/callback");
-  const flow = res.headers.getSetCookie().find((c) => c.startsWith("__Host-ownstack_portal_flow="));
+  const flow = res.headers.getSetCookie().find((c) => c.startsWith("__Host-ownkern_portal_flow="));
   assert.ok(flow, "__Host- flow cookie");
   assert.match(flow, /; Path=\/;/);
   assert.match(flow, /; Secure/);
   assert.doesNotMatch(flow, /Domain=/i);
   // the cookie without the prefix is not read
-  const stale = await fetch(s.base + "/apps", { redirect: "manual", headers: { cookie: `ownstack_portal=${"A".repeat(43)}` } });
+  const stale = await fetch(s.base + "/apps", { redirect: "manual", headers: { cookie: `ownkern_portal=${"A".repeat(43)}` } });
   assert.equal(stale.status, 200, "not a session on https");
 });
 

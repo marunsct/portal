@@ -2,7 +2,7 @@ import { redirect } from "@/src/server/respond";
 import { cookieHeader, redeemEnterToken, tokenForSession } from "@/src/lib/demo";
 
 /**
- * GET /api/demo/enter?t=<token> — reached through the gateway at <demo host>/__ownstack/enter.
+ * GET /api/demo/enter?t=<token> — reached through the gateway at <demo host>/__ownkern/enter.
  * Exchanges a one-minute handoff token (bound to this host) for this host's own session cookie
  * and sends the visitor to the product. Only used where the portal's cookie cannot be shared.
  */

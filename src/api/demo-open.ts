@@ -25,5 +25,5 @@ export async function GET(req: Request) {
   if (!hostOnlyMode()) return redirect(target, 303);
 
   const host = `${demo.hosts[product.demoHostKey]}.${demo.zone}`.toLowerCase();
-  return redirect(`${target}__ownstack/enter?t=${encodeURIComponent(issueEnterToken(session, host))}`, 303);
+  return redirect(`${target}__ownkern/enter?t=${encodeURIComponent(issueEnterToken(session, host))}`, 303);
 }

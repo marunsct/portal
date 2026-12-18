@@ -1,9 +1,13 @@
-# Ownstack portal
+# OwnKern portal
 
-The public website, documentation and hosted-demo gateway for the Ownstack product suite:
+The public website, documentation and hosted-demo gateway for the OwnKern product suite:
 **DevFlow** (build software from a brief with local-model agents), **AgentCanvas** (visual
-agent builder that compiles to ten frameworks) and **Matura** (enterprise-readiness control
-plane). Everything runs in Docker on hardware you own.
+agent builder that compiles to ten frameworks) and **Matura** (identity and multi-tenancy that make
+any app enterprise-ready). Everything runs in Docker on hardware you own.
+
+Brand assets: the logo masters are `public/brand/ownkern-logo-bright.png` (for dark
+backgrounds) and `public/brand/ownkern-logo-dark.png` (for light backgrounds); the site draws
+the mark as vector in `src/ui/Logo.tsx`.
 
 - **How to run it (laptop, full local stack, production): [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md)**
 - Company vision, product positioning and the reasoning behind the architecture:
@@ -72,7 +76,7 @@ the site in the organisation's Settings → Portal, copy the client id and secre
    (empty, for automatic HTTPS), `DEMO_SCHEME=https`, `ACME_EMAIL=you@<domain>`, a fresh
    `DEMO_SESSION_SECRET`, and `DEVFLOW_DEMO_PASSWORD`.
 3. `docker compose up -d --build` then `scripts/products.sh up`.
-4. Install the nightly reset: `sudo cp scripts/reset-demo.cron /etc/cron.d/ownstack-demo-reset`
+4. Install the nightly reset: `sudo cp scripts/reset-demo.cron /etc/cron.d/ownkern-demo-reset`
    (edit the path and user inside).
 
 Full details, including wildcard certificates, running the products on another machine,
@@ -96,7 +100,7 @@ session (`POST /api/demo/start`). Caddy's `forward_auth` asks `GET /api/demo/ver
 request to a demo host; the portal checks the cookie against that host's product and answers
 200, or 302 back to the launch page. Where a parent-domain cookie is impossible (`*.localhost`),
 the launch page's Open button goes through `GET /api/demo/open`, which mints a one-minute token
-bound to the demo host; the gateway routes `/__ownstack/enter` on that host to the portal, which
+bound to the demo host; the gateway routes `/__ownkern/enter` on that host to the portal, which
 swaps the token for a host-only cookie. Ending a session invalidates every copy of the cookie. Concurrency is counted from an append-only
 `/data/sessions.jsonl`; leads and support tickets land in `/data/leads.jsonl` and
 `/data/tickets.jsonl`. No database is required.

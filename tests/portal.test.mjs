@@ -28,7 +28,7 @@ const freePort = () =>
 const get = (p, init = {}) => fetch(base + p, { redirect: "manual", ...init });
 const post = (p, body, init = {}) => fetch(base + p, { method: "POST", redirect: "manual", body, ...init });
 const form = (o) => new URLSearchParams(o);
-const cookieOf = (res) => res.headers.getSetCookie().find((c) => c.startsWith("ownstack_demo="))?.split(";")[0];
+const cookieOf = (res) => res.headers.getSetCookie().find((c) => c.startsWith("ownkern_demo="))?.split(";")[0];
 
 before(async () => {
   // A stand-in for SUPPORT_WEBHOOK_URL: records what it gets, and answers 500 to subjects containing FAIL.
@@ -147,7 +147,7 @@ test("path traversal and malformed URLs do not leak or crash", async () => {
   for (const p of ["/%2e%2e/%2e%2e/etc/passwd", "/assets/..%2f..%2fpackage.json", "/..%2fpackage.json", "/%zz", "/fonts/%00", "/docs/..%2f..%2fREADME", "/help/..%2f..%2fREADME", "/legal/..%2f..%2fdocs%2fPLAN", "/docs/%2e%2e/%2e%2e/README"]) {
     const res = await get(p);
     assert.ok([400, 404].includes(res.status), `${p} -> ${res.status}`);
-    assert.doesNotMatch(await res.text(), /ownstack-portal|root:|<h1[^>]*>README/);
+    assert.doesNotMatch(await res.text(), /ownkern-portal|root:|<h1[^>]*>README/);
   }
 });
 
@@ -278,7 +278,7 @@ test("session handoff to a demo host (host-only cookie mode)", async () => {
   assert.equal(open.status, 303);
   const loc = new URL(open.headers.get("location"));
   assert.equal(loc.host, "devflow.demo.localhost");
-  assert.equal(loc.pathname, "/__ownstack/enter");
+  assert.equal(loc.pathname, "/__ownkern/enter");
   const token = loc.searchParams.get("t");
   assert.ok(token);
 
@@ -286,7 +286,7 @@ test("session handoff to a demo host (host-only cookie mode)", async () => {
   assert.equal((await enter("canvas.demo.localhost", token)).status, 410);
   assert.equal((await enter("devflow.demo.localhost", "garbage")).status, 410);
   // an enter token is not a session cookie
-  assert.equal((await verify("devflow.demo.localhost", `ownstack_demo=${token}`)).status, 302);
+  assert.equal((await verify("devflow.demo.localhost", `ownkern_demo=${token}`)).status, 302);
 
   // redeeming it yields a cookie the gateway accepts
   const ok = await enter("devflow.demo.localhost", token);

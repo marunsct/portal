@@ -22,11 +22,11 @@ This page covers a production install on one host with Docker Compose. A Helm ch
 
 ## The compose bundle
 
-Unpack `ownstack-agentcanvas-compose.zip` and sign in to the registry with your licence credentials:
+Unpack `ownkern-agentcanvas-compose.zip` and sign in to the registry with your licence credentials:
 
 ```bash
-unzip ownstack-agentcanvas-compose.zip -d agentcanvas && cd agentcanvas
-docker login registry.ownstack.example
+unzip ownkern-agentcanvas-compose.zip -d agentcanvas && cd agentcanvas
+docker login registry.ownkern.example
 ```
 
 ```
@@ -63,7 +63,7 @@ cp infra/.env.prod.example infra/.env.prod
 | `AGENTCANVAS_OIDC_ISSUER`, `AGENTCANVAS_OIDC_AUDIENCE`, `AGENTCANVAS_OIDC_CLIENT_ID` | yes in `oidc` mode | From your identity provider (below). |
 | `AGENTCANVAS_BOOTSTRAP_ADMIN_EMAILS` | first install | JSON list, e.g. `["you@example.com"]`. These become admins on first sign-in. |
 | `AGENTCANVAS_CORS_ORIGINS` | yes | JSON list with the public origin, e.g. `["https://agentcanvas.example.com"]`. |
-| `API_IMAGE`, `WEB_IMAGE` | yes | Pin them: `registry.ownstack.example/agentcanvas/api:0.32.3`, `registry.ownstack.example/agentcanvas/web:0.32.3`. The compose default is `:latest`. |
+| `API_IMAGE`, `WEB_IMAGE` | yes | Pin them: `registry.ownkern.example/agentcanvas/api:0.32.3`, `registry.ownkern.example/agentcanvas/web:0.32.3`. The compose default is `:latest`. |
 
 Also decide `AGENTCANVAS_SEED_DEV_DATA` (compose defaults it to `true`, which creates the default organisation and project; fine for the first start, set `false` afterwards) and `AGENTCANVAS_SCRIPT_EXECUTION` (`remote` by default, which uses the `sandbox` service; see [configuration](/docs/agentcanvas/configuration) for the other modes).
 
@@ -185,7 +185,7 @@ Paused runs on frameworks other than LangGraph live in a replica's memory and do
 
 ```bash
 docker compose -f infra/compose.prod.yml --env-file infra/.env.prod down -v   # -v deletes pgdata and workspaces
-docker rmi registry.ownstack.example/agentcanvas/api:0.32.3 registry.ownstack.example/agentcanvas/web:0.32.3
+docker rmi registry.ownkern.example/agentcanvas/api:0.32.3 registry.ownkern.example/agentcanvas/web:0.32.3
 ```
 
 Also delete the OIDC client in your identity provider and, if used, the app registration in Matura. Deployment API keys and share links stop working as soon as the API is down.

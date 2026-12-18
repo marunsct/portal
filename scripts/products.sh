@@ -11,7 +11,7 @@
 # Repositories are checked out under scripts/products/ (git-ignored). Override with
 # PRODUCTS_DIR. Branches and demo settings are at the top of this file.
 #
-# Everything here runs under its own compose project names (ownstack-demo-*), so it never touches
+# Everything here runs under its own compose project names (ownkern-demo-*), so it never touches
 # a development copy of the same product on the same machine, even when the repository's compose
 # file declares a project name of its own (Matura and AgentCanvas do). `reset` deletes volumes and
 # therefore asks for CONFIRM_RESET=yes. See docs/OPERATIONS.md ("Dedicated demo instances").
@@ -46,9 +46,9 @@ DEVFLOW_DEMO_PASSWORD="${DEVFLOW_DEMO_PASSWORD:-}"
 AGENTCANVAS_FRAMEWORKS="${AGENTCANVAS_FRAMEWORKS:-none}"   # "all" for every framework (several GB)
 
 # Compose project names owned by this script.
-P_DEVFLOW="${DEMO_PROJECT_PREFIX:-ownstack-demo}-devflow"
-P_AGENTCANVAS="${DEMO_PROJECT_PREFIX:-ownstack-demo}-agentcanvas"
-P_MATURA="${DEMO_PROJECT_PREFIX:-ownstack-demo}-matura"
+P_DEVFLOW="${DEMO_PROJECT_PREFIX:-ownkern-demo}-devflow"
+P_AGENTCANVAS="${DEMO_PROJECT_PREFIX:-ownkern-demo}-agentcanvas"
+P_MATURA="${DEMO_PROJECT_PREFIX:-ownkern-demo}-matura"
 
 log() { printf '\033[1;34m▸\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }

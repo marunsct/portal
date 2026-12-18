@@ -11,7 +11,7 @@ This walkthrough runs the evaluation stack from the compose bundle, creates a te
 > **Prerequisites**
 >
 > - Docker Engine 24 or newer with Compose v2, and about 4 GB of free RAM (Keycloak takes most of it).
-> - Licence credentials for `registry.ownstack.example` and the bundle `ownstack-matura-compose.zip` from your licence email.
+> - Licence credentials for `registry.ownkern.example` and the bundle `ownkern-matura-compose.zip` from your licence email.
 > - `curl`. Optional: `jq` and Go 1.24 for the `matura` CLI.
 > - Ports 6001, 6002, 6003 and 6004 free.
 >
@@ -20,8 +20,8 @@ This walkthrough runs the evaluation stack from the compose bundle, creates a te
 ## 1. Unpack the bundle and sign in to the registry
 
 ```bash
-unzip ownstack-matura-compose.zip -d matura && cd matura
-docker login registry.ownstack.example -u <licensee-id>   # password: the pull token from your licence email
+unzip ownkern-matura-compose.zip -d matura && cd matura
+docker login registry.ownkern.example -u <licensee-id>   # password: the pull token from your licence email
 ```
 
 The bundle's `compose.yaml` is the evaluation stack: Postgres 16, Keycloak 26.4 with the Matura extension, Mailpit, OpenFGA and `maturad`, with development-only secrets. `init-db.sql` creates the three databases and their roles on first start.

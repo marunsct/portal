@@ -14,8 +14,8 @@ export const productsPage: Page = {
     <>
       <PageHeader
         kicker="Products"
-        title="A software factory, an agent workbench, and the control plane under both."
-        lede="Each one produces evidence, not just output, and each one runs inside your perimeter on the models your data allows. Matura is the shared control plane for the other two and for your own applications."
+        title="A software factory, an agent workbench, and the enterprise layer under both."
+        lede="Each one produces evidence, not just output, and each one runs inside your perimeter on the models your data allows. Matura makes the other two, and your own applications, enterprise-ready with identity and multi-tenancy."
       />
 
       <section className="section">

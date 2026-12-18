@@ -1,12 +1,12 @@
 // Real-browser end-to-end check of the demo gate (no dependencies: drives Chrome over DevTools).
-// Run it against either setup; Chrome resolves *.ownstack.test itself, so /etc/hosts is untouched.
+// Run it against either setup; Chrome resolves *.ownkern.test itself, so /etc/hosts is untouched.
 //
 // A. Default local setup (http://localhost, no .env changes; host-only cookies + session handoff):
 //      docker compose up -d --build
 //      E2E_DOMAIN=localhost node scripts/e2e-gate.mjs
 //
 // B. Production-like HTTPS rehearsal (shared parent-domain Secure cookie):
-//      .env: PUBLIC_DOMAIN=ownstack.test  DEMO_ZONE=demo.ownstack.test  SITE_ADDRESS_PREFIX=
+//      .env: PUBLIC_DOMAIN=ownkern.test  DEMO_ZONE=demo.ownkern.test  SITE_ADDRESS_PREFIX=
 //            DEMO_SCHEME=https  GATEWAY_LOCAL_CERTS=local_certs
 //      docker compose up -d && docker compose restart gateway
 //      node scripts/e2e-gate.mjs
@@ -34,7 +34,7 @@ await sleep(1800);
 r = await page.state();
 if (process.env.SHOT_DIR) await page.shot(`${process.env.SHOT_DIR}/live.png`);
 check("starting a session shows the live state", /session is live/.test(r.text), r.text);
-const cookies = await page.cookies("ownstack_demo");
+const cookies = await page.cookies("ownkern_demo");
 check("session cookie is HttpOnly", cookies[0]?.httpOnly === true, JSON.stringify(cookies[0]));
 if (sharedCookie) check("cookie is scoped to the parent domain", cookies[0]?.domain === `.${DOMAIN}`, JSON.stringify(cookies[0]));
 check("cookie is Secure on https", SCHEME !== "https" || cookies[0]?.secure === true);
@@ -49,10 +49,10 @@ check("session for another product is bounced", new RegExp(`www\\.${DOMAIN}/demo
 
 if (!sharedCookie) {
   // The handoff token is single-host and short-lived: a replay on another host must fail.
-  const tok = new URL((await page.send("Page.getNavigationHistory")).result.entries.find((e) => /__ownstack\/enter/.test(e.url))?.url ?? `${host("canvas")}/__ownstack/enter?t=x`).searchParams.get("t") ?? "x";
-  r = await page.go(`${host("devflow")}/__ownstack/enter?t=${encodeURIComponent(tok)}`, 800);
+  const tok = new URL((await page.send("Page.getNavigationHistory")).result.entries.find((e) => /__ownkern\/enter/.test(e.url))?.url ?? `${host("canvas")}/__ownkern/enter?t=x`).searchParams.get("t") ?? "x";
+  r = await page.go(`${host("devflow")}/__ownkern/enter?t=${encodeURIComponent(tok)}`, 800);
   check("handoff token cannot be replayed on another host", /expired/i.test(r.text), r.text);
-  r = await page.go(`${host("canvas")}/__ownstack/enter?t=garbage`, 800);
+  r = await page.go(`${host("canvas")}/__ownkern/enter?t=garbage`, 800);
   check("garbage handoff token is refused", /expired/i.test(r.text), r.text);
 }
 

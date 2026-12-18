@@ -10,7 +10,7 @@ full agreement provided with your licence govern; where they differ from this pa
 
 ## 1. Grant
 
-Ownstack K.K. grants the licensee a non-exclusive, non-transferable licence to install and
+OwnKern K.K. grants the licensee a non-exclusive, non-transferable licence to install and
 use the licensed product on infrastructure the licensee controls, for the term, the number of
 named users and the plan stated in the order form.
 

@@ -64,7 +64,7 @@ DevFlow ships as one image run as two services, plus Postgres and Redis.
 
 | Service | Image | Role |
 |---|---|---|
-| `app` | `registry.ownstack.example/devflow/app:<version>` | FastAPI control plane behind gunicorn with uvicorn workers. REST and WebSocket API under `/api`, Prometheus `/metrics`, and the built React interface served from the same origin. Listens on 8000. |
+| `app` | `registry.ownkern.example/devflow/app:<version>` | FastAPI control plane behind gunicorn with uvicorn workers. REST and WebSocket API under `/api`, Prometheus `/metrics`, and the built React interface served from the same origin. Listens on 8000. |
 | `worker` | same image, command `celery -A app.server.tasks worker` | Executes runs: the LangGraph workflow, the agents, the sandbox, the git workspaces. |
 | `db` | `postgres:15-alpine` | Runs, users, audit log, runtime settings (provider keys encrypted), plugin instructions, model profiles, LangGraph checkpoints. |
 | `redis` | `redis:7-alpine` | Celery broker and the run event bus that feeds the dashboard. |

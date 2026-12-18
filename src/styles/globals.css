@@ -31,7 +31,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Ownstack portal — design tokens and base styles
+   OwnKern portal — design tokens and base styles
    One bold element (the rack), everything else quiet.
    --------------------------------------------------------------------------- */
 
@@ -44,9 +44,11 @@
   --mist: #8a929c;
   --rule: #d8dcd4;
   --rule-soft: #e6e9e3;
-  --cobalt: #1f3fc4;
-  --cobalt-dark: #182f96;
-  --cobalt-tint: #e8ecfb;
+  --cobalt: #0a5cff;
+  --cyan: #00e1ff;
+  --brand-gradient: linear-gradient(180deg, #00e1ff, #0a5cff);
+  --cobalt-dark: #0646c4;
+  --cobalt-tint: #e6f0ff;
   --moss: #3c7a3e;
   --moss-tint: #e4efe4;
   --amber: #b8791b;

@@ -1,4 +1,4 @@
-# Running the Ownstack portal and the product demos
+# Running the OwnKern portal and the product demos
 
 This guide takes you from a fresh checkout to:
 
@@ -166,7 +166,7 @@ DEVFLOW_DEMO_PASSWORD=<choose a password visitors will see on the DevFlow launch
 The gate works on plain `http://localhost` with no extra switch. Browsers refuse a cookie
 shared across `*.localhost`, so locally the launch page's **Open** button hands your session
 to the demo host with a one-minute, host-bound token (`/api/demo/open`, then
-`/__ownstack/enter` on the demo host) and each host keeps its own cookie. Always open a
+`/__ownkern/enter` on the demo host) and each host keeps its own cookie. Always open a
 demo from that button; typing `devflow.demo.localhost` straight into the address bar sends
 you to the launch page because that host has not been given a session yet.
 
@@ -243,7 +243,7 @@ finished result; it survives until the next reset.
 ```bash
 scripts/products.sh logs devflow      # or agentcanvas, matura
 scripts/products.sh down              # stop all three, keep data
-CONFIRM_RESET=yes scripts/products.sh reset   # wipe the demo copies (ownstack-demo-* projects) and start fresh
+CONFIRM_RESET=yes scripts/products.sh reset   # wipe the demo copies (ownkern-demo-* projects) and start fresh
 docker compose logs -f portal gateway
 ```
 
@@ -253,12 +253,12 @@ The gate (a signed cookie checked by Caddy on every demo request) needs a domain
 browser will set cookies on. Use a made-up one:
 
 ```bash
-sudo sh -c 'echo "127.0.0.1 ownstack.test www.ownstack.test devflow.demo.ownstack.test canvas.demo.ownstack.test matura.demo.ownstack.test id.demo.ownstack.test" >> /etc/hosts'
+sudo sh -c 'echo "127.0.0.1 ownkern.test www.ownkern.test devflow.demo.ownkern.test canvas.demo.ownkern.test matura.demo.ownkern.test id.demo.ownkern.test" >> /etc/hosts'
 ```
 
-In `.env`: `PUBLIC_DOMAIN=ownstack.test`, `DEMO_ZONE=demo.ownstack.test`. Then
-`docker compose up -d` and open http://www.ownstack.test. Opening
-http://devflow.demo.ownstack.test without a session sends you to the launch page, and with
+In `.env`: `PUBLIC_DOMAIN=ownkern.test`, `DEMO_ZONE=demo.ownkern.test`. Then
+`docker compose up -d` and open http://www.ownkern.test. Opening
+http://devflow.demo.ownkern.test without a session sends you to the launch page, and with
 one the shared parent-domain cookie lets you straight in.
 
 To rehearse HTTPS (Secure cookies, secure-context browser APIs that some products need), add
@@ -294,7 +294,7 @@ Settings → Portal, and the client id and secret in `.env`. The steps are in
 sudo ufw allow 22,80,443/tcp && sudo ufw enable
 ```
 
-Clone to `/opt/ownstack/portal` as a user in the `docker` group.
+Clone to `/opt/ownkern/portal` as a user in the `docker` group.
 
 ### 4.2 DNS
 
@@ -336,7 +336,7 @@ prices are placeholders.
 docker compose up -d --build
 MODEL_BASE_URL=http://<model-host>:<port>/v1 MODEL_NAME=<model> MODEL_CONTEXT_WINDOW=<n> \
   scripts/products.sh up
-sudo cp scripts/reset-demo.cron /etc/cron.d/ownstack-demo-reset   # edit path and user first
+sudo cp scripts/reset-demo.cron /etc/cron.d/ownkern-demo-reset   # edit path and user first
 ```
 
 ### 4.5 Check

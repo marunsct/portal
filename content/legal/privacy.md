@@ -18,7 +18,7 @@ provider or any other third party while you read the pages.
 
 ## What we collect when you start a demo
 
-- **One cookie** (`ownstack_demo`) containing a signed, random session identifier, the
+- **One cookie** (`ownkern_demo`) containing a signed, random session identifier, the
   product and the expiry time. It exists so the demo gateway can recognise your browser. It
   expires with the session (45 minutes by default) and is deleted when you end the session.
 - **Optional form fields** (name, email, company) if the launch page asks for them. We use
@@ -48,7 +48,7 @@ protection.
 ## Your rights
 
 You may ask what personal data we hold about you, correct it, have it deleted, or object to
-its use. Write to hello@ownstack.example. We answer within a month.
+its use. Write to hello@ownkern.example. We answer within a month.
 
 ## The products themselves
 

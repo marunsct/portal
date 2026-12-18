@@ -23,7 +23,7 @@ This page covers a single-host production install from the compose bundle. For K
 
 ## The bundle
 
-`ownstack-matura-compose.zip` unpacks to:
+`ownkern-matura-compose.zip` unpacks to:
 
 ```
 compose.yaml           production stack: postgres, keycloak, openfga-migrate, openfga, maturad
@@ -39,7 +39,7 @@ CHECKSUMS.txt
 Images are pulled with your licence credentials; nothing is built locally.
 
 ```bash
-docker login registry.ownstack.example -u <licensee-id>
+docker login registry.ownkern.example -u <licensee-id>
 docker compose pull
 ```
 
@@ -48,10 +48,10 @@ Service names, ports and healthchecks inside the stack:
 | Service | Image | Published | Healthcheck |
 |---|---|---|---|
 | `postgres` | `postgres:16` | none | `pg_isready -U postgres`, every 2 s, 30 retries |
-| `keycloak` | `registry.ownstack.example/matura/keycloak:<version>` | `6002:6002` | Keycloak's own, when `KC_HEALTH_ENABLED=true` |
+| `keycloak` | `registry.ownkern.example/matura/keycloak:<version>` | `6002:6002` | Keycloak's own, when `KC_HEALTH_ENABLED=true` |
 | `openfga-migrate` | `openfga/openfga:v1.22.0` | none | runs `migrate` and exits |
 | `openfga` | `openfga/openfga:v1.22.0` | `6004:6004` | started after `openfga-migrate` completes |
-| `maturad` | `registry.ownstack.example/matura/maturad:<version>` | `6001:6001` | `GET /healthz/live` (204), `GET /healthz/ready` (204, or 503 when the database is unreachable) |
+| `maturad` | `registry.ownkern.example/matura/maturad:<version>` | `6001:6001` | `GET /healthz/live` (204), `GET /healthz/ready` (204, or 503 when the database is unreachable) |
 
 `maturad` starts after Postgres is healthy and OpenFGA has started. The metrics listener on 6006 is not published by the compose file; scrape it on the compose network or publish it to a private interface only.
 
@@ -211,4 +211,4 @@ docker compose down            # keeps pgdata
 docker compose down -v         # also deletes every database
 ```
 
-Revoke any SSO client secrets you registered with external identity providers and the SCIM tokens pasted into Okta or Entra, and remove the registry credentials with `docker logout registry.ownstack.example`.
+Revoke any SSO client secrets you registered with external identity providers and the SCIM tokens pasted into Okta or Entra, and remove the registry credentials with `docker logout registry.ownkern.example`.
