@@ -1,25 +1,31 @@
 import { company } from "@/site.config";
 
 /**
- * OwnKern mark: an open "O" and a "K" whose stem is a cyan-to-blue half disc,
- * redrawn as vector from the logo masters in public/brand/. The wordmark beside it
- * is the company name in the display face.
+ * OwnKern mark: an "O" ring whose right half is a cyan-to-blue crescent, and the two
+ * arms of a "K" leaving it. Redrawn as vector from the transparent logo masters in
+ * public/brand/. The wordmark beside it is the company name in the display face.
  */
 export function LogoMark({ size = 22, inverse = false }: { size?: number; inverse?: boolean }) {
   const ink = inverse ? "#ffffff" : "var(--ink)";
-  // One gradient id per colour scheme; identical definitions on one page are harmless.
-  const gradientId = inverse ? "ok-grad-inverse" : "ok-grad";
+  // Identical gradient definitions repeated on one page are harmless.
+  const bright = inverse ? "ok-bright-inverse" : "ok-bright";
+  const deep = inverse ? "ok-deep-inverse" : "ok-deep";
   return (
-    <svg width={(size * 680) / 580} height={size} viewBox="160 140 680 580" aria-hidden="true">
+    <svg width={(size * 866) / 586} height={size} viewBox="30 40 866 586" aria-hidden="true">
       <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#00e1ff" />
-          <stop offset="1" stopColor="#0a5cff" />
+        <linearGradient id={bright} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0be6f5" />
+          <stop offset="1" stopColor="#1478f0" />
+        </linearGradient>
+        <linearGradient id={deep} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#14a8d8" />
+          <stop offset="1" stopColor="#2457d6" />
         </linearGradient>
       </defs>
-      <path d="M485 152.2A280 280 0 1 0 485 707.8L485 581A155 155 0 1 1 485 279Z" fill={ink} />
-      <path d="M517 160A328 328 0 0 1 517 695Z" fill={`url(#${gradientId})`} />
-      <path d="M695 155H830L712 430L830 700H690L590 430Z" fill={ink} />
+      <path d="M752 45H888L665 332L888 620H760L526 332Z" fill={ink} />
+      <path d="M305 45.7A287 287 0 1 0 305 618.3L305 510.9A180 180 0 1 1 305 153.1Z" fill={ink} />
+      <path d="M348 45.9A287 287 0 0 1 348 618.1L348 510.5A180 180 0 0 0 348 153.5Z" fill={`url(#${deep})`} />
+      <path d="M348 45.9A287 287 0 0 1 348 618.1A342 342 0 0 0 348 45.9Z" fill={`url(#${bright})`} />
     </svg>
   );
 }
