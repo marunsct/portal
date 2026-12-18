@@ -50,8 +50,8 @@ export const pricingPage: Page = {
     <>
       <PageHeader
         kicker="Pricing and licensing"
-        title="Commercial software you run yourself."
-        lede="Start free with the Community edition. Pay per GPU node, not per token or per seat, so wider use of agents never raises your bill. Licences are signed files checked offline. Prices are starting points; final quotes depend on nodes and support level."
+        title="You buy the licence. You host it."
+        lede="Every plan is a licence for the software. You install and run it in your own environment: your servers, your cloud account or an air-gapped network. We do not host it for you. Start free with the Community edition, then pay per server you run it on, not per token or per seat, so wider use of agents never raises your bill. Licences are signed files checked offline. Prices are starting points; final quotes depend on the number of servers and the support level."
       />
 
       <section className="section">
@@ -146,10 +146,12 @@ export const pricingPage: Page = {
               Yes. Matura exists precisely so one installation serves many tenants. Service providers running the suite
               for their own clients need a reseller agreement; ask sales.
             </p>
-            <h3>Do you offer managed hosting?</h3>
+            <h3>Do you host the software for us?</h3>
             <p>
-              Not yet. The products are designed to run on your infrastructure. Managed deployments on a customer&apos;s
-              own cloud account are on the roadmap for larger agreements.
+              No. You pay for the product, not for hosting. Every product runs in your own environment, on your
+              servers or your own cloud account, and your data never passes through us. We supply the software,
+              updates and support. The online demos on this site exist only so you can try the products before you
+              install them.
             </p>
           </div>
         </div>

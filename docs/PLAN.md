@@ -206,7 +206,7 @@ self-hosted commercial software (GitLab EE, Sentry self-hosted, Grafana Enterpri
 | **Team** | Self-hosted licence for one product, N seats, email support, updates for 12 months | Private container registry (`registry.<domain>`) with per-customer pull credentials; licence key checked at start |
 | **Business** | All three products, SSO, priority support, named engineer, quarterly roadmap call | Same registry; Helm charts and Compose bundles; signed SBOMs |
 | **Enterprise** | Air-gapped installer (tarball of images + charts), source escrow, custom SLAs, on-site enablement | Offline bundle; source escrow agreement |
-| **Managed** (later) | OwnKern runs the stack on the customer's cloud account or on rented GPUs | Not built yet; listed as "talk to us" |
+| ~~Managed~~ | Not offered (owner, 2026-12-18): customers pay for the product and host it themselves | — |
 
 Mechanics to implement later (documented on the site now):
 - **Licence keys**: signed JSON (product, customer, seats, expiry) verified offline by each
