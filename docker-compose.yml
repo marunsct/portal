@@ -31,6 +31,8 @@ services:
       MATURA_UPSTREAM: ${MATURA_UPSTREAM:-http://host.docker.internal:6001}
       DEVFLOW_DEMO_USERNAME: ${DEVFLOW_DEMO_USERNAME:-}
       DEVFLOW_DEMO_PASSWORD: ${DEVFLOW_DEMO_PASSWORD:-}
+      # A demo that needs an account: Start sends the visitor to this Matura sign-up link first.
+      DEMO_SIGNUP_URL_AGENTCANVAS: ${DEMO_SIGNUP_URL_AGENTCANVAS:-}
       SUPPORT_WEBHOOK_URL: ${SUPPORT_WEBHOOK_URL:-}
       # The signed-in page /apps (sign in with Matura): off unless MATURA_PORTAL_CLIENT_ID is set.
       # docs/OPERATIONS.md section 15; with a local Matura, add docker-compose.matura.yml.
