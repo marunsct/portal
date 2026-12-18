@@ -7,12 +7,15 @@ import { SignOutButton } from "@/src/ui/SignOutButton";
 import { redirect } from "@/src/server/respond";
 import { fetchApps, fetchPortal, maturaConfig, providerSignOutUrl, type MaturaConfig } from "@/src/lib/matura";
 import { clearSessionCookie, lookupSession, withAccessToken, type PortalSession } from "@/src/lib/session";
+import { liveSession, readCookie } from "@/src/lib/demo";
+import { demoAfterSignIn } from "@/src/lib/demo-signup";
 
 /**
  * /apps: the signed-in page of this site as a Matura organisation's portal. Answered by a handler, not the page
  * cache: every answer is per person and `no-store`. Before sign-in it shows a link (no automatic redirect, so link
  * checkers and crawlers get a 200); a browser that brings a session cookie this process no longer holds (a restart)
- * is sent to sign in again.
+ * is sent to sign in again, and so is one that holds a live demo session of a demo that needs an account: Matura
+ * sends a demo's new member here, and the sign-in then opens the demo.
  */
 
 /** An HTML answer of this site's layout that is never cached and never indexed. */
@@ -120,6 +123,11 @@ export async function GET(req: Request): Promise<Response> {
   const cfg = maturaConfig();
   if (!cfg) return new Response("not found", { status: 404 });
   const look = lookupSession(cfg, req.headers.get("cookie"));
+  if (look.state === "none" && demoAfterSignIn(liveSession(readCookie(req.headers.get("cookie")))?.product)) {
+    const res = redirect("/auth/sign-in", 302);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  }
   if (look.state === "none") return htmlAnswer(req, signedOutBody(), "Your apps");
   if (look.state === "stale") {
     const res = redirect("/auth/sign-in", 302);
