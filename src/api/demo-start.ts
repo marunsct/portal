@@ -2,12 +2,15 @@ import { redirect } from "@/src/server/respond";
 import { capacity, cookieHeader, endSession, issueSession, readCookie, recordSession, liveSession } from "@/src/lib/demo";
 import { productById, type ProductId } from "@/src/lib/products";
 import { appendJsonl, rateLimited } from "@/src/lib/store";
+import { demoSignupUrl } from "@/src/lib/demo-signup";
 import { demo, demoUrl } from "@/site.config";
 
 /**
  * POST /api/demo/start  (form or JSON)
- * body: product, optional name, email, company, consent
- * On success: sets the demo cookie and redirects (303) to the product's demo host.
+ * body: product, optional name, email, company, consent, account
+ * On success: sets the demo cookie and redirects (303) to the launch page. A demo that needs an account
+ * (DEMO_SIGNUP_URL_<PRODUCT>) goes to its sign-up link instead; Matura brings the new member back to this
+ * site, whose sign-in then opens the demo; account=existing skips the sign-up for a visitor who already has one.
  */
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -46,9 +49,12 @@ export async function POST(req: Request) {
     }
   }
 
+  const signup = fields.account === "existing" ? null : demoSignupUrl(product);
+
   // A visitor holds at most one seat: reuse a live session for this product, release any other.
   const existing = liveSession(readCookie(req.headers.get("cookie")));
   if (existing?.product === product) {
+    if (signup) return redirect(signup, 303);
     const back = new URL(`/demo/${product}`, req.url);
     back.searchParams.set("started", "1");
     return redirect(back, 303);
@@ -76,11 +82,12 @@ export async function POST(req: Request) {
     ua: (req.headers.get("user-agent") ?? "").slice(0, 300),
   });
 
-  // Back to the launch page, now in its "session active" state: it shows the
+  // A demo that needs an account: create one first, then Matura sends the new member to this site.
+  // Otherwise back to the launch page, now in its "session active" state: it shows the
   // credentials, the first steps and the button that opens the product itself.
   const back = new URL(`/demo/${product}`, req.url);
   back.searchParams.set("started", "1");
-  const res = redirect(back, 303);
+  const res = redirect(signup ?? back, 303);
   res.headers.append("Set-Cookie", cookieHeader(token, session.exp));
   res.headers.set("X-Demo-Target", demoUrl(productById[product].demoHostKey));
   return res;

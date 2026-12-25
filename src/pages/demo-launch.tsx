@@ -4,6 +4,7 @@ import Link from "@/src/ui/Link";
 import { capacity, liveSession } from "@/src/lib/demo";
 import { productHealth } from "@/src/lib/health";
 import { productById, type ProductId } from "@/src/lib/products";
+import { demoSignupUrl } from "@/src/lib/demo-signup";
 import { demo, demoUrl } from "@/site.config";
 import { SessionTimer } from "@/src/ui/SessionTimer";
 import { Island } from "@/src/ui/Island";
@@ -33,6 +34,7 @@ export const demoLaunchPage: Page = {
   const cap = capacity(p.id);
   const offline = (await productHealth(p.id)) === "down";
   const target = demoUrl(p.demoHostKey);
+  const needsAccount = demoSignupUrl(p.id) !== null;
 
   const credentials =
     p.demo.credentials?.map((c) => {
@@ -149,8 +151,19 @@ export const demoLaunchPage: Page = {
                     </>
                   )}
                   <button type="submit" className="btn btn--primary btn--lg" style={{ justifyContent: "center" }} disabled={cap.available === 0 || offline}>
-                    Start a {demo.sessionMinutes}-minute session
+                    {needsAccount ? "Create a free account and start" : `Start a ${demo.sessionMinutes}-minute session`}
                   </button>
+                  {needsAccount && (
+                    <>
+                      <button type="submit" name="account" value="existing" className="btn btn--ghost" style={{ justifyContent: "center" }} disabled={cap.available === 0 || offline}>
+                        I already have a demo account
+                      </button>
+                      <p className="small muted">
+                        {p.name} works for signed-in people only. You create a free demo account, confirm your email address, and go
+                        straight into a {demo.sessionMinutes}-minute session.
+                      </p>
+                    </>
+                  )}
                   <p className="small muted">
                     Starting a session sets one cookie so the demo gateway can recognise you. Nothing else is stored unless you fill in the form.
                   </p>

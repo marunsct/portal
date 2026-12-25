@@ -751,6 +751,67 @@ test("on https the cookies are Secure and __Host- prefixed", async () => {
   assert.equal(stale.status, 200, "not a session on https");
 });
 
+// ---- a demo that needs an account: sign up through Matura, then straight into the demo ----------------------------
+
+test("demo with an account: Start goes to the sign-up link; back here, the sign-in opens the demo", async () => {
+  reset();
+  const signupLink = "http://localhost:6001/portal/join?code=demo-signup-code";
+  const port = await freePort();
+  const s = await startServer({ ...maturaEnv(`http://127.0.0.1:${port}`, "matura", { DEMO_SIGNUP_URL_AGENTCANVAS: signupLink }), PORT: String(port) });
+  const at = (p, init = {}) => fetch(s.base + p, { redirect: "manual", ...init });
+  const start = (fields, cookie) =>
+    at("/api/demo/start", { method: "POST", body: new URLSearchParams(fields), headers: cookie ? { cookie } : {} });
+  const demoCookie = (res) => pair(res.headers.getSetCookie().find((c) => c.startsWith("ownkern_demo=")));
+
+  // the launch page offers both ways in
+  const launch = await (await at("/demo/agentcanvas")).text();
+  assert.match(launch, /Create a free account and start/);
+  assert.match(launch, /<button(?=[^>]*name="account")(?=[^>]*value="existing")/);
+  assert.doesNotMatch(await (await at("/demo/devflow")).text(), /Create a free account/, "only the demo that needs an account");
+
+  // Start: a seat, then the sign-up link
+  const started = await start({ product: "agentcanvas" });
+  assert.equal(started.status, 303);
+  assert.equal(started.headers.get("location"), signupLink);
+  const cookie = demoCookie(started);
+  assert.ok(cookie, "the demo session starts before the sign-up");
+  // starting again while the session lives goes to the sign-up link again, without a second seat
+  const again = await start({ product: "agentcanvas" }, cookie);
+  assert.equal(again.headers.get("location"), signupLink);
+  // a visitor who already has an account skips the sign-up
+  const existing = await start({ product: "agentcanvas", account: "existing" });
+  assert.match(existing.headers.get("location"), /\/demo\/agentcanvas\?started=1$/);
+  // other demos are unchanged
+  assert.match((await start({ product: "devflow" })).headers.get("location"), /\/demo\/devflow\?started=1$/);
+
+  // Matura sends the new member to this site's /apps: with the demo session it signs in at once
+  const apps = await at("/apps", { headers: { cookie } });
+  assert.equal(apps.status, 302);
+  assert.equal(apps.headers.get("location"), "/auth/sign-in");
+  assert.equal((await at("/apps")).status, 200, "without a demo session it is the usual page");
+
+  // the sign-in returns into the demo
+  const signIn = await at("/auth/sign-in");
+  const params = Object.fromEntries(new URL(signIn.headers.get("location")).searchParams);
+  const flow = pair(signIn.headers.getSetCookie().find((c) => c.startsWith("ownkern_portal_flow=")));
+  const code = `code-${rand()}`;
+  secrets.push(code);
+  stub.codes.set(code, { challenge: params.code_challenge, redirectUri: params.redirect_uri, nonce: params.nonce, sub: "alice" });
+  const q = new URLSearchParams({ code, state: params.state, iss: publicIssuer() });
+  const back = await at(`/auth/callback?${q}`, { headers: { cookie: `${flow}; ${cookie}` } });
+  assert.equal(back.status, 303);
+  assert.equal(back.headers.get("location"), "/api/demo/open?product=agentcanvas");
+  secrets.push(pair(back.headers.getSetCookie().find((c) => c.startsWith("ownkern_portal="))).split("=")[1]);
+});
+
+test("demo with an account: a sign-up link without a code, or not http(s), is ignored", async () => {
+  for (const bad of ["http://localhost:6001/portal/join", "javascript:alert(1)//?code=x"]) {
+    const s = await startServer({ DEMO_SIGNUP_URL_AGENTCANVAS: bad });
+    const res = await fetch(s.base + "/api/demo/start", { method: "POST", redirect: "manual", body: new URLSearchParams({ product: "agentcanvas" }) });
+    assert.match(res.headers.get("location"), /\/demo\/agentcanvas\?started=1$/, bad);
+  }
+});
+
 // ---- the whole site with the integration on --------------------------------------------------------------------
 
 test("the existing suite passes with the integration on", async () => {

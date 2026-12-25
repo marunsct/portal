@@ -270,3 +270,23 @@ on the same page (members land on Matura's portal again).
   portal's server, so its address must be on the list.
 - Tokens live in one process's memory: run one portal replica, or move sessions to a shared
   store first (as for the demo counter in section 14).
+
+### 15.3 Demos that need an account (AgentCanvas)
+
+AgentCanvas works only for people signed in through Matura. With a sign-up link set, its demo
+sends visitors to create an account first and then takes them straight into the demo:
+
+1. Section 15.1 done, with **Send members to this portal** on, so that `demo`'s members land on
+   `http://www.localhost/apps`.
+2. In Matura, as an owner or admin of `demo`: **Sign-up links** → new link that gives the
+   AgentCanvas role a demo visitor should have (for example builder), with the expiry and number of
+   uses you want. Copy its address (`http://localhost:6001/portal/join?code=...`).
+3. In this repository's `.env`: `DEMO_SIGNUP_URL_AGENTCANVAS=<that address>`, then restart the
+   portal as in 15.1 step 5.
+
+The visitor's way: **Create a free account and start** on `/demo/agentcanvas` takes a seat and
+opens the link → Matura's **Create an account** → confirms the email address → joins `demo` →
+Matura sends the new member to `/apps` → `/apps` sees the live AgentCanvas session and signs in
+at once → the sign-in opens the demo (`/api/demo/open`). **I already have a demo account** takes
+the seat without the link. Other demos are unchanged. Empty the setting to turn it off.
+

@@ -2,6 +2,8 @@ import { redirect } from "@/src/server/respond";
 import { exchangeCode, logEvent, maturaConfig, OidcError, sameSecret, verifyIdToken, type MaturaConfig } from "@/src/lib/matura";
 import { clearFlowCookie, consumeState, dropSession, lookupSession, readFlow, startSession } from "@/src/lib/session";
 import { htmlAnswer, problemBody, refusalBody } from "@/src/pages/apps";
+import { liveSession, readCookie } from "@/src/lib/demo";
+import { demoAfterSignIn } from "@/src/lib/demo-signup";
 
 const REASON = /^[a-z][a-z0-9_]{0,39}$/;
 
@@ -9,7 +11,8 @@ const REASON = /^[a-z][a-z0-9_]{0,39}$/;
  * GET /auth/callback: the provider's answer. In order: the flow cookie this browser got at /auth/sign-in (genuine,
  * at most ten minutes old), the same `state`, used once; the provider's `iss` when it sends one; then the code is
  * exchanged on the server with the client's secret and the PKCE verifier, and the ID token is checked (signature,
- * issuer, audience, expiry, nonce). Only then is a session started, with a new id, and the person sent to /apps.
+ * issuer, audience, expiry, nonce). Only then is a session started, with a new id, and the person sent to /apps, or
+ * into the demo when they hold a live demo session of a demo that needs an account (they have just made one).
  * A refusal by Matura (not_a_member, ...) comes from the token endpoint: no token was issued.
  */
 export async function GET(req: Request): Promise<Response> {
@@ -74,7 +77,8 @@ export async function GET(req: Request): Promise<Response> {
   if (prior.state === "ok") dropSession(prior.key);
   const { cookie } = startSession(cfg, person, r.tokens);
   logEvent("callback", "ok");
-  const res = redirect("/apps", 303);
+  const demoProduct = demoAfterSignIn(liveSession(readCookie(cookies))?.product);
+  const res = redirect(demoProduct ? `/api/demo/open?product=${demoProduct}` : "/apps", 303);
   res.headers.set("Cache-Control", "no-store");
   res.headers.append("Set-Cookie", clearFlowCookie(cfg));
   res.headers.append("Set-Cookie", cookie);
